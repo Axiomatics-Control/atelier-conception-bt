@@ -31,9 +31,19 @@ body{display:flex;flex-direction:column;overflow:hidden}
 .stage{flex:1;position:relative;min-height:0}
 .stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
 .brand{align-items:center}
-.inst{margin-left:auto;font:600 14px/1 Barlow,system-ui,sans-serif;min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.acts{margin-left:auto;display:flex;gap:8px;align-items:center}
+.inst,.ver{font:600 14px/1 Barlow,system-ui,sans-serif;min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;position:relative;white-space:nowrap}
 .inst:hover{background:var(--ink);color:var(--bg)}
-.inst:focus-visible{outline:2px solid var(--n);outline-offset:2px}
+.ver{border-color:var(--line);color:var(--mute)}
+.ver:hover{border-color:var(--ink);color:var(--ink)}
+.ver.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.ver.on::after{content:"";position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--fault);border:2px solid var(--bg)}
+.inst:focus-visible,.ver:focus-visible,.upd button:focus-visible,dialog.pw button:focus-visible,dialog.pw summary:focus-visible{outline:2px solid var(--n);outline-offset:2px}
+dialog.pw{max-height:min(84vh,680px);overflow:auto}
+dialog.pw .vl{margin:0 0 4px}dialog.pw .vh{margin:12px 0 0;font-weight:700}dialog.pw .mu{color:var(--mute);font-size:14px;margin:10px 0 0}
+dialog.pw .st{margin:10px 0 0;color:var(--mute)}dialog.pw .st:empty{display:none}
+dialog.pw details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}dialog.pw summary{cursor:pointer;font-weight:600}
+dialog.pw details .vl{margin-top:10px}
 .top{padding-top:max(10px,env(safe-area-inset-top));padding-left:max(3vw,12px,env(safe-area-inset-left));padding-right:max(3vw,12px,env(safe-area-inset-right))}
 dialog.pw{max-width:min(460px,calc(100vw - 32px));border:1px solid var(--ink);border-radius:12px;padding:20px 22px;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
 dialog.pw::backdrop{background:rgba(0,0,0,.45)}
@@ -42,17 +52,21 @@ dialog.pw ol,dialog.pw ul{margin:8px 0;padding-left:20px}dialog.pw li{margin:4px
 dialog.pw .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}
 dialog.pw button{font:600 15px/1 Barlow,system-ui,sans-serif;min-height:42px;padding:0 16px;border-radius:21px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
 dialog.pw button.go{background:var(--ink);color:var(--bg)}
-.upd{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:9;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);border-radius:22px;padding:6px 6px 6px 16px;font:500 15px/1.3 Barlow,system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.25)}
-.upd button{font:600 14px/1 Barlow,system-ui,sans-serif;min-height:34px;padding:0 14px;border-radius:17px;border:0;background:var(--bg);color:var(--ink);cursor:pointer}
+.upd{position:fixed;left:0;right:0;margin-inline:auto;width:max-content;bottom:max(14px,env(safe-area-inset-bottom));z-index:9;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;align-items:center;max-width:calc(100vw - 20px);background:var(--ink);color:var(--bg);border-radius:24px;padding:6px;font:500 15px/1.3 Barlow,system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.upd button{font:600 14px/1 Barlow,system-ui,sans-serif;min-height:36px;padding:0 14px;border-radius:18px;border:0;background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}
+.upd button.lk,.upd button.x{background:none;color:var(--bg);font-weight:500;font-size:15px;padding:0 8px}
+.upd button.x{font-size:22px;width:36px;padding:0}
+.upd button:disabled{opacity:.7;cursor:default}
 </style>
 </head>
 <body>
 <div class="top">
-<div class="brand"><b>Atelier conception BT</b><span>Simulateurs pédagogiques, de la source au récepteur</span><button class="inst" id="inst" type="button" hidden>Installer l’application</button></div>
+<div class="brand"><b>Atelier conception BT</b><span>Simulateurs pédagogiques, de la source au récepteur</span><div class="acts"><button class="inst" id="inst" type="button" hidden>Installer l’application</button><button class="ver" id="ver" type="button" aria-haspopup="dialog">Version 1.1</button></div></div>
 <nav class="tabs" id="tabs" aria-label="Simulations"></nav>
 </div>
 <div class="stage" id="stage"></div>
 <dialog class="pw" id="dInst" aria-labelledby="dInstT"><h2 id="dInstT">Installer l’Atelier</h2><div id="dInstB"></div><div class="row"><button type="button" class="go" data-close>J’ai compris</button></div></dialog>
+<dialog class="pw" id="dUpd" aria-labelledby="dUpdT"><h2 id="dUpdT">Mises à jour</h2><div id="dUpdB"></div><p class="st" id="dUpdS" role="status" aria-live="polite"></p><details id="dUpdD"><summary>Historique des versions</summary><div id="dUpdH"></div></details><div class="row" id="dUpdR"></div></dialog>
 <dialog class="pw" id="dSave" aria-labelledby="dSaveT"><h2 id="dSaveT">Fichier prêt</h2><p id="dSaveB"></p><div class="row"><button type="button" data-close>Annuler</button><button type="button" class="go" id="dSaveGo">Enregistrer ou partager</button></div></dialog>
 <script src="shared.js"></script>
 <script>
@@ -118,16 +132,69 @@ window.PWA={ios,
   const go=$('dSaveGo'),done=r=>{go.onclick=null;dS.onclose=null;if(dS.open)dS.close();res(r)};
   go.onclick=async()=>{try{await navigator.share({files:[f]});done({saved:true})}catch(e){done(e&&e.name==='AbortError'?{saved:false,error:'declined'}:{saved:false,error:'error'})}};
   dS.onclose=()=>done({saved:false,error:'declined'});dS.showModal()})};
-// hors ligne et mises à jour
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
- let reloading=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloading){reloading=true;location.reload()}});
- const offer=w=>{if(!navigator.serviceWorker.controller||document.querySelector('.upd'))return;const d=document.createElement('div');d.className='upd';d.setAttribute('role','status');d.innerHTML='Nouvelle version de l’Atelier <button type="button">Mettre à jour</button>';d.querySelector('button').onclick=()=>w.postMessage('skip');document.body.appendChild(d)};
- addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(reg=>{
-  if(reg.waiting)offer(reg.waiting);
-  reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed')offer(w)})});
-  setInterval(()=>reg.update().catch(()=>{}),3600000);
+// mises à jour, façon App Store : la nouvelle version se télécharge en arrière-plan,
+// puis un bandeau et le bouton « Version » proposent « Mettre à jour »
+const VERS=[{"v": "1.1", "date": "2026-12-05", "notes": ["Mises à jour comme sur l’App Store : quand une nouvelle version est prête, un bandeau te la propose et un appui sur « Mettre à jour » l’installe.", "Bouton « Version » en haut à droite : numéro de version, recherche d’une mise à jour et historique des nouveautés.", "Les mises à jour ne téléchargent plus que les fichiers modifiés et vérifient chaque fichier reçu."]}, {"v": "1.0", "date": "2026-12-04", "notes": ["Première version installable : iPhone, iPad, Android, Mac et PC, utilisable sans connexion.", "Atelier complet : étude de projet, simulateurs, tuto AutoCAD et tuto Caneco BT."]}],CUR=VERS[0],vb=$('ver'),dU=$('dUpd');
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtD=d=>{try{return new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}catch(e){return d}};
+const ul=n=>'<ul>'+(n||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+const swOK='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost');
+let reg=null,waiting=null,winfo=null,status='',later='',applying=false;
+function paint(){if(waiting){vb.textContent='Mettre à jour';vb.classList.add('on');vb.setAttribute('aria-label','Mise à jour disponible : version '+winfo.version)}else{vb.textContent='Version '+CUR.v;vb.classList.remove('on');vb.removeAttribute('aria-label')}}
+function render(){
+ if(waiting){$('dUpdT').textContent='Mise à jour disponible';
+  $('dUpdB').innerHTML='<p class="vl"><b>Version '+esc(winfo.version)+'</b> · '+esc(fmtD(winfo.date))+'</p><p class="vh">Nouveautés</p>'+ul(winfo.notes)+'<p class="mu">Déjà téléchargée. L’Atelier redémarre aussitôt ; ton travail est enregistré automatiquement.</p>';
+  $('dUpdR').innerHTML='<button type="button" data-a="later">Plus tard</button><button type="button" class="go" data-a="apply"'+(applying?' disabled':'')+'>'+(applying?'Mise à jour…':'Mettre à jour')+'</button>';
+ }else{$('dUpdT').textContent='Mises à jour';
+  $('dUpdB').innerHTML='<p class="vl"><b>Atelier conception BT</b></p><p class="vl">Version '+esc(CUR.v)+' du '+esc(fmtD(CUR.date))+'</p>';
+  $('dUpdR').innerHTML='<button type="button" data-a="close">Fermer</button>'+(reg?'<button type="button" class="go" data-a="check">Rechercher une mise à jour</button>':'');
+ }
+ $('dUpdS').textContent=status||(!reg&&!waiting?(swOK?'':'Les mises à jour arrivent dans l’appli installée et sur le site.'):'');
+ $('dUpdH').innerHTML=VERS.map(v=>'<p class="vl"><b>Version '+esc(v.v)+'</b> · '+esc(fmtD(v.date))+'</p>'+ul(v.notes)).join('');
+}
+const open=hist=>{render();$('dUpdD').open=!!hist;if(!dU.open)dU.showModal()};
+vb.addEventListener('click',()=>open(false));
+dU.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
+ if(k==='apply')apply();else if(k==='check')check(true);else{if(k==='later'&&winfo){later=winfo.version;hide()}dU.close()}});
+const hide=()=>document.querySelectorAll('.upd').forEach(d=>d.remove());
+function banner(){if(!waiting||later===winfo.version)return;hide();const d=document.createElement('div');d.className='upd';d.setAttribute('role','status');
+ d.innerHTML='<button type="button" class="lk">Version '+esc(winfo.version)+' disponible ›</button><button type="button" class="ap">Mettre à jour</button><button type="button" class="x" aria-label="Plus tard">×</button>';
+ d.querySelector('.lk').onclick=()=>open(false);d.querySelector('.ap').onclick=apply;d.querySelector('.x').onclick=()=>{later=winfo.version;d.remove()};
+ document.body.appendChild(d)}
+function apply(){if(!waiting||applying)return;applying=true;status='';
+ document.querySelectorAll('.upd .ap').forEach(b=>{b.disabled=true;b.textContent='Mise à jour…'});if(dU.open)render();
+ const w=waiting;setTimeout(()=>{try{w.postMessage('skip')}catch(e){}},900); // laisse finir l'enregistrement automatique de l'étude (0,6 s)
+ setTimeout(()=>location.reload(),10000)}
+const ask=w=>new Promise(res=>{const t=setTimeout(()=>res(null),3000);try{const ch=new MessageChannel();ch.port1.onmessage=e=>{clearTimeout(t);res(e.data)};w.postMessage({type:'info'},[ch.port2])}catch(e){clearTimeout(t);res(null)}});
+async function found(w){if(!navigator.serviceWorker.controller||applying)return;const i=await ask(w);if(w.state!=='installed')return;
+ waiting=w;winfo=i&&i.version?i:{version:'nouvelle',date:CUR.date,notes:[]};status='';paint();if(dU.open)render();banner()}
+const tracked=new WeakSet();
+function track(w){if(!w||tracked.has(w)||!navigator.serviceWorker.controller)return;tracked.add(w);
+ if(!waiting){status='Téléchargement de la nouvelle version…';if(dU.open)render()}
+ w.addEventListener('statechange',()=>{if(w.state==='installed')found(w);else if(w.state==='redundant'&&!waiting&&!applying){status='Le téléchargement a échoué : nouvel essai plus tard.';if(dU.open)render()}})}
+let last=0,seen=0;
+async function check(manual){if(!reg||(!manual&&Date.now()-last<60000))return;last=Date.now();
+ const off='Pas de connexion : impossible de vérifier pour l’instant.';
+ if(manual){status=navigator.onLine===false?off:'Recherche d’une mise à jour…';render();if(navigator.onLine===false)return}
+ const n=seen;try{await reg.update()}catch(e){if(manual){status=navigator.onLine===false?off:'Vérification impossible pour l’instant, réessaie plus tard.';render()}return}
+ if(!manual||seen>n)return; // une nouvelle version a été trouvée : track() et found() affichent la suite
+ if(reg.installing)track(reg.installing);else if(reg.waiting)found(reg.waiting);else{status='Ton Atelier est à jour.';render()}}
+if(swOK){
+ const had=!!navigator.serviceWorker.controller;let reloading=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if((had||applying)&&!reloading){reloading=true;location.reload()}});
+ addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{reg=r;
+  if(r.waiting)found(r.waiting);if(r.installing)track(r.installing);
+  r.addEventListener('updatefound',()=>{seen++;track(r.installing)});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check(false)});
+  setInterval(()=>check(false),3600000);
  }).catch(()=>{}));
 }
+// après une mise à jour : petit message avec accès aux nouveautés
+try{const k='atelierbt-version',was=localStorage.getItem(k);localStorage.setItem(k,CUR.v);
+ if(was&&was!==CUR.v)addEventListener('load',()=>{const d=document.createElement('div');d.className='upd';d.setAttribute('role','status');
+  d.innerHTML='<button type="button" class="lk">Atelier mis à jour en version '+esc(CUR.v)+' · Nouveautés ›</button><button type="button" class="x" aria-label="Fermer">×</button>';
+  d.querySelector('.lk').onclick=()=>{d.remove();open(true)};d.querySelector('.x').onclick=()=>d.remove();
+  document.body.appendChild(d);setTimeout(()=>d.remove(),12000)})}catch(e){}
 }
 </script>
 </body>
