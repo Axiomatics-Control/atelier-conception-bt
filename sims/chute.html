@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chute de tension</title>
+<link rel="stylesheet" href="../shared.css">
+<style>.fig{height:360px}</style>
+</head>
+<body data-tab="chute">
+<header class="band"><div class="wrap">
+<h1>Chute de tension : combien de volts arrivent au bout de la ligne ?</h1>
+<p class="lede">Chaque mètre de câble fait perdre un peu de tension. La perte s'additionne de tronçon en tronçon, du tableau général jusqu'au récepteur. Au démarrage d'un moteur, le courant d'appel la multiplie.</p>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap main">
+<section class="sheet" aria-label="Profil de tension le long de la ligne">
+<div class="cols" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+<div class="fig" id="fig"><svg id="svg" role="img" aria-label="Profil de tension du TGBT au récepteur"></svg></div>
+<div class="legend"><span><i style="background:var(--ld)"></i>En fonctionnement normal</span><span><i style="background:var(--fault)"></i>Pendant le démarrage</span><span><i style="background:var(--ink)"></i>Limite admise</span></div>
+</section>
+<section class="res">
+<div class="verdict" id="verdict"></div>
+<div class="figs" id="figs"></div>
+<div class="box"><h3>Le calcul</h3><div class="calc" id="calc"></div></div>
+</section>
+</div></main>
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="tools"><h2 style="margin:0">Paramètres</h2><button class="ghost" id="reset">Réinitialiser</button></div>
+<div class="ctrls" id="ctrls"></div>
+</div></section>
+<section class="band" style="padding-top:0">
+<div class="wrap learn">
+<div><h2>Ce qu'il faut retenir</h2><ul>
+<li>La chute de tension se cumule : celle du câble principal s'ajoute à celle du câble terminal. On la vérifie au point le plus éloigné.</li>
+<li>Elle augmente avec la longueur et le courant, et diminue avec la section. En monophasé, le courant fait l'aller et le retour : b = 2.</li>
+<li>Au démarrage direct, le moteur appelle 5 à 8 fois son courant nominal avec un mauvais cos φ : la tension s'effondre et le moteur peine à démarrer.</li>
+<li>Un démarrage étoile-triangle divise l'appel par trois environ ; un variateur le supprime presque.</li>
+</ul></div>
+<div><h2>À tester</h2><div class="tests" id="tests"></div></div>
+</div>
+<div class="wrap"><details><summary>Hypothèses</summary><ul>
+<li>u = b (ρ1 L / S cos φ + λ L sin φ) I, b = 1 en triphasé et 2 en monophasé, ρ1 = 0,02369 Ω·mm²/m (cuivre PR en service : 1,28 ρ0, UTE C 15-500), λ = 0,08 mΩ/m ; 50 mm² comptés 47,5 mm² ; ΔU % = 100 u / 230 V. Le guide UTE C 15-105 arrondit ρ1 à 0,023 Ω·mm²/m.</li>
+<li>Limites NF C 15-100 : 3 % éclairage et 5 % autres usages derrière le réseau public BT, 6 % et 8 % derrière un poste HTA/BT privé.</li>
+<li>Démarrage : ordres de grandeur de l'appel (direct 6 In, étoile-triangle 2 In, variateur 1,2 In) et du cos φ (0,35 en direct et étoile-triangle, 0,85 avec variateur). Repère usuel : 10 % de chute au plus pendant le démarrage, à confirmer avec le constructeur du moteur.</li>
+<li>Le tronçon principal n'alimente ici que ce récepteur ; la chute dans le transformateur est négligée.</li>
+</ul></details>
+<nav class="nextnav" id="nextnav"></nav></div>
+</section>
+<script src="../shared.js"></script>
+<script>
+{
+const NB=BT.NB,nf=BT.nf,fI=BT.fI;
+const SEC=[1.5,2.5,4,6,10,16,25,35,50,70,95,120];
+const ST={direct:[6,0.35,'Démarrage direct'],yd:[2,0.35,'Étoile-triangle'],var:[1.2,0.85,'Variateur']};
+const DEF={sys:'tri',P:30,cos:0.85,L1:80,S1:35,L2:40,S2:16,lim:5,mot:1,dem:'direct'};
+const st=BT.state('chute',DEF);
+const RHO1=0.02369,Sr=S=>S===50?47.5:S;/* ρ1 = 1,28 ρ0, câble PR en service (UTE C 15-500, tableau 2) ; 50 mm² comptés 47,5 mm² */
+function seg(I,cos,L,S,tri){const sin=Math.sqrt(1-cos*cos);return (tri?1:2)*(RHO1*L/Sr(S)*cos+0.00008*L*sin)*I}
+function compute(){const tri=st.sys==='tri',U=tri?400:230,Ib=st.P*1000/((tri?Math.sqrt(3):1)*U*st.cos);
+const u1=seg(Ib,st.cos,st.L1,st.S1,tri),u2=seg(Ib,st.cos,st.L2,st.S2,tri),p1=u1/2.3,p2=u2/2.3;
+const d=ST[st.dem],Id=d[0]*Ib,ud1=seg(Id,d[1],st.L1,st.S1,tri),ud2=seg(Id,d[1],st.L2,st.S2,tri);
+return{tri,U,Ib,u1,u2,p1,p2,pt:p1+p2,Id,cd:d[1],pd1:ud1/2.3,pd2:ud2/2.3,pdt:(ud1+ud2)/2.3}}
+const svg=document.getElementById('svg'),fig=document.getElementById('fig');let R;
+/* ---------- mode « Mon projet » : la vraie chaîne transformateur → TGBT → TD… → récepteur ---------- */
+let CH=null,CB=null;const SECX=[1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240,300],esc=BT.esc;
+const segN=(I,cos,L,S,n,tri)=>{const sin=Math.sqrt(Math.max(0,1-cos*cos));return (tri?1:2)*(RHO1*L/(n*Sr(S))*cos+0.00008*L/n*sin)*I};
+function computeChain(){const g=CH.segs,f=g[g.length-1],d=CH.mot?ST[CH.dem]:null,kD=d?d[0]:1,cD=d?d[1]:1,dI=d?(kD-1)*f.I:0;let cum=0,cumD=0;
+const rows=g.map((s,i)=>{const tri=s.ph!=='mono',u=segN(s.I,s.cos,s.L,s.S,s.n,tri),p=u/2.3;let uD=u;if(d)uD=i===g.length-1?segN(kD*f.I,cD,s.L,s.S,s.n,tri):u+segN(dI,cD,s.L,s.S,s.n,tri);cum+=p;cumD+=uD/2.3;return{s,u,p,cum,cumD,tri}});
+return{rows,pt:cum,pdt:cumD,lim:CH.lim,fin:f,Ib:f.I}}
+function drawChain(W,H){const rows=R.rows,m={l:54,r:24,t:100,b:40},Lt=rows.reduce((a,r)=>a+r.s.L,0)||1,X=v=>m.l+(W-m.l-m.r)*v/Lt;
+const showD=!!CH.mot,ymin=Math.max(0,100-Math.max(R.lim*1.5,(showD?R.pdt:R.pt)*1.15,10)),Y=v=>m.t+(100-v)/(100-ymin)*(H-m.t-m.b);
+let s='';const uy=46,xs=[0];rows.forEach(r=>xs.push(xs[xs.length-1]+r.s.L));
+s+=L_(X(0),uy,X(Lt),uy,'var(--l1)',3);
+s+='<circle cx="'+X(0)+'" cy="'+(uy-8)+'" r="8" fill="var(--sheet)" stroke="var(--ink)" stroke-width="2"/><circle cx="'+X(0)+'" cy="'+(uy+4)+'" r="8" fill="var(--sheet)" stroke="var(--ink)" stroke-width="2"/>'+T(X(0),uy+28,'=TR','start','font-weight:600');
+rows.forEach((r,i)=>{const px=X(xs[i+1]),last=i===rows.length-1,a=X(xs[i]);
+if(!last||r.s.kind==='board'||r.s.kind==='tr')s+='<rect x="'+(px-5)+'" y="'+(uy-12)+'" width="10" height="24" fill="var(--ink)"/>';else s+='<circle cx="'+px+'" cy="'+uy+'" r="11" fill="var(--sheet)" stroke="var(--ink)" stroke-width="2"/>'+T(px,uy+1,CH.mot?'M':'R','middle','font-weight:700');
+s+=T(px,uy+28,esc(r.s.to.split(' ')[0]),last?'end':'middle','font-weight:600');
+const lab=nf(r.s.L,0)+' m · '+(r.s.n>1?r.s.n+'×':'')+nf(r.s.S)+' mm²';s+=T((a+px)/2,uy-(i%2?30:16),lab,'middle','font-size:12px');
+if(!last)s+=L_(px,m.t,px,H-m.b,'var(--line)',1,' stroke-dasharray="3 3"')});
+for(let v=100;v>=ymin-0.01;v-=(100-ymin)>20?5:(100-ymin)>8?2:1){const y=Y(v);s+=L_(m.l,y,W-m.r,y,'var(--line)',1)+T(m.l-6,y,nf(v,0)+' %','end','fill:var(--mute);font-size:12px')}
+s+=T(W-m.r,H-12,'distance depuis le transformateur (m)','end','fill:var(--mute);font-size:12px');
+const yl=Y(100-R.lim);s+=L_(m.l,yl,W-m.r,yl,'var(--ink)',1.6,' stroke-dasharray="6 4"')+T(m.l+6,yl-9,'limite '+nf(R.lim)+' %','start','font-size:12px');
+if(R.lim>3&&rows.length>1){const y3=Y(97);s+=L_(m.l,y3,X(xs[rows.length-1]),y3,'var(--n)',1.2,' stroke-dasharray="2 4"')+T(m.l+6,y3+12,'distribution 3 %','start','font-size:12px;fill:var(--n)')}
+if(showD){const y10=Y(90);if(90>=ymin)s+=L_(m.l,y10,W-m.r,y10,'var(--fault)',1,' stroke-dasharray="2 4"')+T(W-m.r-4,y10+11,'repère démarrage 10 %','end','font-size:12px;fill:var(--fault)')}
+const pl=(k,col)=>'<polyline points="'+X(0)+','+Y(100)+' '+rows.map((r,i)=>X(xs[i+1])+','+Y(100-r[k])).join(' ')+'" fill="none" stroke="'+col+'" stroke-width="3" stroke-linejoin="round"/>';
+if(showD)s+=pl('cumD','var(--fault)');s+=pl('cum','var(--ld)');
+rows.forEach((r,i)=>{const px=X(xs[i+1]);s+='<circle cx="'+px+'" cy="'+Y(100-r.cum)+'" r="4" fill="var(--ld)"/>'+T(px-6,Y(100-r.cum)-12,'−'+nf(r.cum,2)+' %','end','font-weight:600;fill:var(--ld);font-size:12px')});
+svg.innerHTML=s}
+function controlsChain(){ctr.innerHTML=CH.segs.map((g,i)=>'<div class="ctl"><label for="cs-'+i+'">'+esc(g.lab)+' → '+esc(g.to.split(' ')[0])+'<output>'+nf(g.L,0)+' m · '+fI(g.I)+'</output></label><select id="cs-'+i+'" data-seg="'+i+'">'+SECX.map(v=>'<option value="'+v+'"'+(v===g.S?' selected':'')+'>'+(g.n>1?g.n+' × ':'')+nf(v)+' mm²'+(CB&&CB[i]===v?'  (projet)':'')+'</option>').join('')+'</select></div>').join('')+(CH.mot?BT.seg('pdem','Démarrage du moteur',[['direct','Direct'],['yd','Étoile-triangle'],['var','Variateur']],CH.dem):'')}
+function updateChain(){R=computeChain();const V=document.getElementById('verdict'),bad=R.pt>R.lim+1e-9,mid=R.rows.slice(0,-1).find(r=>r.cum>3+1e-9),badD=CH.mot&&R.pdt>10;
+V.className='verdict '+(bad?'danger':(mid||badD)?'warn':'ok');
+const worst=R.rows.reduce((a,r)=>r.p>a.p?r:a,R.rows[0]);
+V.innerHTML=bad?'<h2>Chute trop forte : '+nf(R.pt,2)+' %</h2><p>Au-delà de la limite de '+nf(R.lim)+' %. Le tronçon qui pèse le plus est '+esc(worst.s.lab)+' ('+nf(worst.p,2)+' %) : grossis-le en premier.</p>'
+:mid?'<h2>'+nf(R.pt,2)+' % au bout, mais la distribution est chargée</h2><p>Déjà '+nf(mid.cum,2)+' % à l\'arrivée de '+esc(mid.s.to)+' : il reste peu de marge pour les circuits terminaux.</p>'
+:badD?'<h2>En marche ça passe ; au démarrage, '+nf(R.pdt,1)+' %</h2><p>Le courant de démarrage traverse tous les tronçons amont. Étoile-triangle, variateur ou câbles plus gros.</p>'
+:'<h2>Chute de tension correcte : '+nf(R.pt,2)+' %</h2><p>Sous la limite de '+nf(R.lim)+' %, tronçon par tronçon depuis le transformateur'+(CH.mot?', et '+nf(R.pdt,1)+' % au démarrage.':'.')+'</p>';
+document.getElementById('figs').innerHTML='<div><small>Courant au récepteur</small><span class="big">'+fI(R.Ib)+'</span></div><div><small>Tension au bout</small><span class="big">'+nf((R.fin.ph==='mono'?230:400)*(1-R.pt/100),0)+NB+'V</span></div><div><small>Tronçons</small><span class="big" style="font-size:20px">'+R.rows.map(r=>nf(r.p,2)).join(' + ')+' %</span></div><div><small>Au démarrage</small><span class="big" style="color:'+(badD?'var(--fault)':'inherit')+'">'+(CH.mot?nf(R.pdt,1)+NB+'%':'—')+'</span></div>';
+document.getElementById('calc').innerHTML=R.rows.map(r=>{const g=r.s,sin=Math.sqrt(1-g.cos*g.cos);return '<div>'+esc(g.lab)+' ('+esc(g.from)+' → '+esc(g.to)+') : u = '+(r.tri?1:2)+' × (0,0225 × '+nf(g.L,0)+' / '+(g.n>1?g.n+'×':'')+nf(g.S)+' × '+nf(g.cos,2)+' + 0,08·10⁻³ × '+nf(g.L,0)+(g.n>1?' / '+g.n:'')+' × '+nf(sin,2)+') × '+fI(g.I)+' = '+nf(r.u,2)+' V → '+nf(r.p,2)+' % ; cumulée '+nf(r.cum,2)+' %</div>'}).join('')+'<div>Chaque tronçon a son propre courant : un tableau transporte la somme demandée par ses départs.</div>';
+redraw();if(PJ)PJ.changed()}
+function renderTests(){const el=document.getElementById('tests');if(CH){el.innerHTML='<p class="note" style="margin:0">En mode projet, change les sections ci-dessus : le profil se recalcule tronçon par tronçon. Clique « Revenir aux valeurs du projet » pour repartir de l\'étude.</p>';return}el.innerHTML=TESTS.map((t,i)=>'<button data-i="'+i+'">'+t[0]+'</button>').join('')}
+
+const L_=(a,b,c,d,col,w,ex)=>'<line x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+d+'" stroke="'+col+'" stroke-width="'+(w||2)+'"'+(ex||'')+'/>';
+const T=(x,y,t,a,sty)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+(a||'start')+'" dominant-baseline="middle"'+(sty?' style="'+sty+'"':'')+'>'+t+'</text>';
+function draw(W,H){if(CH){drawChain(W,H);return}const m={l:54,r:24,t:84,b:40},Lt=st.L1+st.L2,X=v=>m.l+(W-m.l-m.r)*v/Lt;
+const showD=!!st.mot,ymin=Math.max(0,100-Math.max(st.lim*1.6,(showD?R.pdt:R.pt)*1.15,12)),Y=v=>m.t+(100-v)/(100-ymin)*(H-m.t-m.b);
+let s='';
+/* unifilaire */
+const uy=34,xa=X(0),xb=X(st.L1),xc=X(Lt);
+s+=L_(xa,uy,xc,uy,'var(--l1)',3);
+s+='<rect x="'+(xa-6)+'" y="'+(uy-16)+'" width="12" height="32" fill="var(--ink)"/>'+T(xa,uy+28,'TGBT','start','font-weight:600');
+s+='<rect x="'+(xb-5)+'" y="'+(uy-12)+'" width="10" height="24" fill="var(--ink)"/>'+T(xb,uy+28,'TD','middle','font-weight:600');
+s+='<circle cx="'+xc+'" cy="'+uy+'" r="13" fill="var(--sheet)" stroke="var(--ink)" stroke-width="2"/>'+T(xc,uy+1,st.mot?'M':'R','middle','font-weight:700')+T(xc,uy+28,'récepteur','end','font-weight:600');
+s+=T((xa+xb)/2,uy-12,nf(st.L1)+' m · '+nf(st.S1)+' mm²','middle','font-size:12px')+T((xb+xc)/2,uy-12,nf(st.L2)+' m · '+nf(st.S2)+' mm²','middle','font-size:12px');
+/* axes */
+for(let v=100;v>=ymin-0.01;v-=(100-ymin)>20?5:2){const y=Y(v);s+=L_(m.l,y,W-m.r,y,'var(--line)',1)+T(m.l-6,y,nf(v,0)+' %','end','fill:var(--mute);font-size:12px')}
+s+=L_(xb,m.t,xb,H-m.b,'var(--line)',1,' stroke-dasharray="3 3"');
+s+=T(W-m.r,H-12,'distance depuis le TGBT (m)','end','fill:var(--mute);font-size:12px')+T(m.l,H-12,'0','middle','fill:var(--mute);font-size:12px')+T(xc,H-24,nf(Lt)+' m','end','fill:var(--mute);font-size:12px');
+const yl=Y(100-st.lim);s+=L_(m.l,yl,W-m.r,yl,'var(--ink)',1.6,' stroke-dasharray="6 4"')+T(m.l+6,yl-9,'limite '+st.lim+' %','start','font-size:12px');
+if(showD){const y10=Y(90);if(90>=ymin)s+=L_(m.l,y10,W-m.r,y10,'var(--fault)',1,' stroke-dasharray="2 4"')+T(m.l+6,y10+11,'repère démarrage 10 %','start','font-size:12px;fill:var(--fault)')}
+const line=(a,b,c,col,cls)=>'<polyline'+(cls?' class="'+cls+'"':'')+' points="'+X(0)+','+Y(100)+' '+X(st.L1)+','+Y(100-a)+' '+X(Lt)+','+Y(100-a-b)+'" fill="none" stroke="'+col+'" stroke-width="3" stroke-linejoin="round"/>';
+if(showD)s+=line(R.pd1,R.pd2,'','var(--fault)')+'<circle cx="'+xc+'" cy="'+Y(100-R.pdt)+'" r="4" fill="var(--fault)"/>'+T(xc-8,Y(100-R.pdt)+14,'−'+nf(R.pdt,1)+' %','end','font-weight:600;fill:var(--fault)');
+s+=line(R.p1,R.p2,'','var(--ld)')+'<circle cx="'+xc+'" cy="'+Y(100-R.pt)+'" r="4" fill="var(--ld)"/>'+T(xc-8,Y(100-R.pt)-12,'−'+nf(R.pt,2)+' %','end','font-weight:600;fill:var(--ld)');
+svg.innerHTML=s}
+const redraw=BT.onSize(fig,draw);
+const ctr=document.getElementById('ctrls'),fmt={L1:v=>nf(v)+NB+'m',L2:v=>nf(v)+NB+'m'};
+function controls(){if(CH){controlsChain();return}ctr.innerHTML=BT.seg('sys','Réseau',[['tri','Triphasé 400 V'],['mono','Monophasé 230 V']],st.sys)+BT.num('P','Puissance du récepteur',st.P,'kW',0.1,500,0.1)+BT.seg('cos','cos φ en marche',[[0.8,'0,8'],[0.85,'0,85'],[0.9,'0,9'],[1,'1']],st.cos)
++BT.rng('L1','Tronçon 1 : TGBT → tableau divisionnaire',5,400,1,st.L1,fmt.L1,'',true)+BT.sel('S1','Section du tronçon 1',SEC,st.S1,v=>nf(v)+NB+'mm²')
++BT.rng('L2','Tronçon 2 : tableau → récepteur',2,300,1,st.L2,fmt.L2,'',true)+BT.sel('S2','Section du tronçon 2',SEC,st.S2,v=>nf(v)+NB+'mm²')
++BT.seg('lim','Chute admise',[[3,'3 %'],[5,'5 %'],[6,'6 %'],[8,'8 %']],st.lim,'Réseau public : 3 % éclairage, 5 % autres. Poste privé : 6 % et 8 %.')
++BT.seg('mot','Le récepteur est un moteur',[[1,'Oui'],[0,'Non']],st.mot)+BT.seg('dem','Mode de démarrage',[['direct','Direct'],['yd','Étoile-triangle'],['var','Variateur']],st.dem,'',!st.mot)}
+BT.bind(ctr,st,k=>{if(k==='mot')controls();update()},fmt);
+ctr.addEventListener('change',e=>{const t=e.target.closest('select[data-seg]');if(!t||!CH)return;CH.segs[+t.dataset.seg].S=+t.value;update()});
+ctr.addEventListener('click',e=>{const b=e.target.closest('.seg button[data-k=pdem]');if(!b||!CH)return;CH.dem=b.dataset.v;controls();update()});
+function update(){if(CH){updateChain();return}R=compute();const V=document.getElementById('verdict'),bad=R.pt>st.lim,badD=st.mot&&R.pdt>10;
+V.className='verdict '+(bad?'danger':badD?'warn':'ok');
+V.innerHTML=bad?'<h2>Chute trop forte : '+nf(R.pt,2)+' %</h2><p>Au-delà de la limite de '+st.lim+' %. Augmente d\'abord la section du tronçon qui pèse le plus ('+(R.p1>=R.p2?'tronçon 1':'tronçon 2')+').</p>'
+:badD?'<h2>En marche, ça passe ; au démarrage, non</h2><p>La tension chute de '+nf(R.pdt,1)+' % pendant le démarrage. Passe en étoile-triangle ou en variateur, ou grossis les câbles.</p>'
+:'<h2>Chute de tension correcte : '+nf(R.pt,2)+' %</h2><p>Sous la limite de '+st.lim+' %'+(st.mot?', et '+nf(R.pdt,1)+' % pendant le démarrage.':'.')+'</p>';
+const Uend=R.U*(1-R.pt/100);
+document.getElementById('figs').innerHTML='<div><small>Courant d\'emploi Ib</small><span class="big">'+fI(R.Ib)+'</span></div><div><small>Tension au récepteur</small><span class="big">'+nf(Uend,0)+NB+'V</span></div><div><small>Tronçon 1 + tronçon 2</small><span class="big" style="font-size:22px">'+nf(R.p1,2)+' + '+nf(R.p2,2)+' %</span></div><div><small>Au démarrage</small><span class="big" style="color:'+(badD?'var(--fault)':'inherit')+'">'+(st.mot?nf(R.pdt,1)+NB+'%':'—')+'</span></div>';
+const sin=Math.sqrt(1-st.cos**2),b=R.tri?1:2;
+const c=['Ib = '+fI(R.Ib)+' ; b = '+b+(R.tri?' (triphasé)':' (monophasé : aller et retour)'),
+'u1 = '+b+' × (0,02369 × '+nf(st.L1)+' / '+nf(Sr(st.S1))+' × '+nf(st.cos,2)+' + 0,08·10⁻³ × '+nf(st.L1)+' × '+nf(sin,2)+') × '+fI(R.Ib)+' = '+nf(R.u1,2)+' V → '+nf(R.p1,2)+' %',
+'u2 = '+nf(R.u2,2)+' V → '+nf(R.p2,2)+' %','Total : '+nf(R.pt,2)+' % de 230 V'];
+if(st.mot)c.push(ST[st.dem][2]+' : I = '+nf(ST[st.dem][0])+' × Ib = '+fI(R.Id)+' sous cos φ = '+nf(R.cd,2)+' → '+nf(R.pdt,1)+' %');
+document.getElementById('calc').innerHTML=c.map(t=>'<div>'+t+'</div>').join('');
+redraw();BT.save('chute',st);if(PJ)PJ.changed()}
+const TESTS=[['Câble principal trop fin : 16 mm² sur 150 m',{L1:150,S1:16}],['Démarrage direct d\'un moteur de 55 kW',{P:55,L1:120,S1:35,L2:40,S2:25,mot:1,dem:'direct'}],['Même moteur en étoile-triangle',{P:55,L1:120,S1:35,L2:40,S2:25,mot:1,dem:'yd'}],['Même moteur sur variateur',{P:55,L1:120,S1:35,L2:40,S2:25,mot:1,dem:'var'}],['Éclairage en monophasé, limite 3 %',{sys:'mono',P:3,cos:0.95,L1:60,S1:10,L2:35,S2:2.5,lim:3,mot:0}]];
+renderTests();
+document.getElementById('tests').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Object.assign(st,DEF,TESTS[+b.dataset.i][1]);controls();update();document.querySelector('.sheet').scrollIntoView({behavior:'smooth',block:'start'})});
+document.getElementById('reset').addEventListener('click',()=>{if(PJ&&PJ.on){PJ.reload();return}Object.assign(st,DEF);controls();update()});
+const PJ=BT.proj({label:'Départ à étudier',cols:[BT.depCol,['ΔU ligne',(s,k)=>nf(BT.projFind(s,k).c.dU,2)+' %'],['ΔU cumulée',(s,k)=>nf(BT.projFind(s,k).c.dUcum,2)+' %'],['Limite',(s,k)=>nf(BT.projFind(s,k).c.lim)+' %'],['',(s,k)=>{const c=BT.projFind(s,k).c;return BT.okMark(c.dUcum<=c.lim+1e-9)}]],
+options:s=>BT.projDeps(s,{withTr:true}),
+def:(s,o)=>{let k=null,m=-1;o.forEach(x=>{const c=x.v==='tr'?null:s.calc.deps[x.v];if(c&&c.dUcum>m){m=c.dUcum;k=x.v}});return k},
+backup:()=>JSON.stringify(st),
+restore:b=>{CH=null;CB=null;Object.assign(st,JSON.parse(b));renderTests();controls();update()},
+load:(s,key)=>{const ch=BT.projChain(s,key);if(!ch.length)return;const f=ch[ch.length-1],fd=f.d;
+CH={segs:ch.map(g=>({key:g.key,lab:g.lab,from:g.from,to:g.to+(g.kind==='rec'&&g.toName?' '+g.toName:''),L:g.L,S:g.S,n:g.n,I:g.I,cos:g.cos,ph:g.ph,kind:g.kind})),lim:f.lim||3,mot:!!(fd&&fd.type==='moteur'),dem:fd&&fd.dem==='variateur'?'var':fd&&fd.dem==='yd'?'yd':'direct'};
+CB=CH.segs.map(g=>g.S);renderTests();controls();update()},
+diff:(s,key)=>{if(!CH||!CB)return[];const out=[];CH.segs.forEach((g,i)=>{if(g.S!==CB[i])out.push({t:'over',key:g.key,S:g.S,n:g.n,lab:'Section de '+g.lab+' ('+g.from+' → '+g.to+') : '+nf(CB[i])+' → '+nf(g.S)+' mm² (imposée)'})});return out},
+info:(s,key)=>{const c=key==='tr'?s.calc.tr.link:s.calc.deps[key];if(!c)return '';return 'Dans le projet : ΔU cumulée '+nf(c.dUcum,2)+' % (limite '+nf(c.lim)+' %). Ici, la chaîne complète depuis le transformateur, chaque tronçon avec son propre courant.'},
+note:'Le démarrage du moteur est une simulation : il n\'est pas reporté.'});
+controls();update();
+}
+</script>
+</body>
+</html>

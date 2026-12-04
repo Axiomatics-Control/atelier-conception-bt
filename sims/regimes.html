@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulateur régimes de neutre</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+/* VOICE work tool from a design office: precise, calm, dense
+   IDEA an Eplan schematic folio (column strip, title block) in which the fault current flows
+   PICTURE the installation schematic, fault loop animated in red, its thickness following Id
+   COLOUR white sheet, ink, standard conductor colours (brown/black/grey, blue N, green-yellow PE), red for the fault
+   TYPE Barlow Semi Condensed 700 + Barlow
+   LAYOUT laptop: folio left, verdict and figures right, controls band below; phone: sticky tabs bar, folio, results, controls */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1013);
+--sheet:light-dark(#ffffff,#15181c);
+--panel:light-dark(#f4f5f7,#1b1e23);
+--ink:light-dark(#14171c,#e8eaee);
+--mute:light-dark(#596170,#9ba3ae);
+--line:light-dark(#d4d8de,#2f343b);
+--l1:light-dark(#8a5a2b,#c99462);
+--l2:light-dark(#1c1c1c,#d4d4d4);
+--l3:light-dark(#8e9196,#7b8087);
+--n:light-dark(#1f63d1,#5b95f0);
+--pe:light-dark(#2b963a,#44b653);
+--pey:light-dark(#f0c000,#e2b91f);
+--fault:light-dark(#dc2318,#ff5a4c);
+--ok:light-dark(#157a45,#3fcf80);
+--warn:light-dark(#a86400,#f2a93a);
+--earth:light-dark(#f1e9de,#221d17);
+--ld:light-dark(#0b8a8f,#3cc7cc);
+--metal:light-dark(#c9ced5,#4a515b);
+--spark:light-dark(#f2b705,#ffcc33);
+--cu:light-dark(#b8692e,#d9894a);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big,.tabs button{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif}
+.band{padding:clamp(20px,3vw,36px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:16px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+h2{font-size:22px;line-height:1.15;margin:0 0 12px}
+.lede{margin:0;color:var(--mute);max-width:64ch}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-block:1px solid var(--line);padding:8px max(5vw,16px)}
+.bar .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--n);outline-offset:2px}
+.tabs button{min-height:44px;min-width:64px;padding:0 14px;font-size:19px;font-weight:700;border:1px solid var(--line);border-radius:8px;background:var(--sheet)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mini{display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--ok);flex:none}
+.dot.danger{background:var(--fault)}
+.dot.warn{background:var(--warn)}
+.dot.off{background:var(--line)}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.sheet{background:var(--sheet);border:1px solid var(--ink);border-radius:2px}
+@media(min-width:901px) and (min-height:840px){.sheet{position:sticky;top:80px}}
+.cols{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));border-bottom:1px solid var(--line);font-size:13px;color:var(--mute);text-align:center;line-height:22px}
+.cols span+span{border-left:1px solid var(--line)}
+.fig{position:relative;height:400px}
+.simbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 12px;border-top:1px solid var(--line)}
+.simbar button{min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:8px;background:var(--sheet);font-weight:600}
+.simbar button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.simbar p{margin:0;font-size:14px;flex:1 1 16em}
+.simbar p.ok{color:var(--ok)}
+.simbar p.danger{color:var(--fault)}
+.tore{display:grid;gap:6px;font-size:15px}
+.zoom svg{display:block;width:100%;height:auto}
+.zoom text{font:500 14px Barlow,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.legend svg{vertical-align:middle;margin-right:6px}
+.loadbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr));gap:10px 20px;padding:10px 12px;border-top:1px solid var(--line);background:var(--panel)}
+.loadbar .ctl .lab,.loadbar .ctl label{font-size:14px}
+.tri3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tri3 label{display:block;font-size:13px;font-weight:600;margin-bottom:2px}
+.tore div{padding-left:14px;border-left:2px solid var(--line)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:500 13px Barlow,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--sheet);stroke-width:4px;stroke-linejoin:round}
+.fig text.hd{font-weight:600;font-size:14px}
+.flow{stroke-dasharray:10 8;animation:run .9s linear infinite}
+@keyframes run{to{stroke-dashoffset:-18}}
+.flow2{stroke-dasharray:6 6;animation:run2 1.4s linear infinite}
+@keyframes run2{to{stroke-dashoffset:-12}}
+@media(prefers-reduced-motion:reduce){.flow,.flow2{animation:none}}
+.scroll{overflow-x:auto}
+.cur{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+.cur th,.cur td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.cur th:first-child,.cur td:first-child{text-align:left;white-space:normal;padding-left:0}
+.cur thead th{font-size:13px;color:var(--mute);font-weight:600;vertical-align:bottom}
+.cur .on{background:color-mix(in srgb,var(--ld) 14%,transparent)}
+.cur thead th.on{color:var(--ink)}
+.cur .chg{color:var(--fault);font-weight:600}
+.cur tr.t td{font-weight:600;border-top:2px solid var(--ink);border-bottom:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:22px;height:4px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.cart{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);border-top:1px solid var(--ink);font-size:13px}
+.cart span{padding:6px 12px;border-right:1px solid var(--line)}
+.cart span:first-child{font-weight:600}
+.cart span:last-child{border-right:0;color:var(--mute)}
+@media(max-width:600px){.cart{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}.cart span:nth-child(3){border-right:0}.cart span:last-child{grid-column:1/-1;border-top:1px solid var(--line)}}
+.res{display:grid;gap:16px}
+.verdict{border:1px solid var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--sheet));border-radius:8px;padding:14px 16px}
+.verdict.danger{border-color:var(--fault);background:color-mix(in srgb,var(--fault) 10%,var(--sheet))}
+.verdict.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,var(--sheet))}
+.verdict h2{margin:0 0 4px;font-size:24px}
+.verdict p{margin:0}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.figs>div{border-top:2px solid var(--ink);padding-top:6px}
+.figs small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+.big{display:block;font-size:clamp(26px,3.2vw,34px);font-weight:700;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
+.meter{position:relative;height:8px;background:var(--panel);border:1px solid var(--line);border-radius:4px;margin:6px 0 4px}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.meter b{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink)}
+.box{border:1px solid var(--line);border-radius:8px;padding:12px 16px;background:var(--panel)}
+.box h3{font-size:18px;margin:0 0 8px}
+.prot{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.prot li{display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px;align-items:start}
+.prot li .dot{margin-top:6px}
+.prot b{display:block;font-weight:600}
+.calc{display:grid;gap:6px;font-size:15px;font-variant-numeric:tabular-nums}
+.calc div{overflow-wrap:anywhere}
+.req{font-size:14px;color:var(--mute);margin:10px 0 0}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.ctrls{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17em),1fr));gap:18px 28px}
+.ctl label,.ctl .lab{display:flex;justify-content:space-between;gap:8px;font-weight:600;margin-bottom:4px}
+.ctl output{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:500}
+.ctl .hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--n)}
+select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.ghost{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:transparent}
+.learn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 40px}
+@media(max-width:760px){.learn{grid-template-columns:minmax(0,1fr)}}
+.learn ul{margin:0;padding-left:20px;display:grid;gap:8px}
+.tests{display:grid;gap:8px}
+.tests button{min-height:44px;text-align:left;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--sheet)}
+.tests button:hover{border-color:var(--ink)}
+details{margin-top:24px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+details ul{color:var(--mute);font-size:15px;display:grid;gap:6px;padding-left:20px}
+</style>
+</head>
+<body data-tab="regimes">
+<header class="band"><div class="wrap">
+<h1>Régimes de neutre : simulateur de défaut</h1>
+<p class="lede">Un défaut franc entre la phase L1 et la carcasse métallique d'un appareil : moteur, chauffage, éclairage, armoire… Choisis le régime et règle les paramètres : la boucle du courant de défaut, la tension de contact et la réaction des protections suivent en direct.</p>
+</div></header>
+<div class="bar"><div class="wrap">
+<div class="tabs" id="tabs" role="group" aria-label="Régime de neutre">
+<button data-r="TT">TT</button><button data-r="TNS">TN-S</button><button data-r="TNC">TN-C</button><button data-r="IT">IT</button>
+</div>
+<div class="mini" aria-live="polite"><span class="dot" id="mdot"></span><span id="mtxt"></span></div>
+</div></div>
+<main class="band"><div class="wrap main">
+<section class="sheet" aria-label="Schéma de l'installation">
+<div class="cols" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+<div class="fig" id="fig"><svg id="svg" role="img" aria-label="Schéma de la boucle de défaut"></svg></div>
+<div class="loadbar" id="loadbar" aria-label="Charge"></div>
+<div class="simbar"><div class="seg" id="views" role="group" aria-label="État de l'installation"><button data-v="normal">Fonctionnement normal</button><button data-v="defaut">Défaut</button><button data-v="coupure">Après coupure</button></div><p id="cutmsg" aria-live="polite"></p></div>
+<div class="legend" id="legend"></div>
+<div class="cart" id="cart"></div>
+</section>
+<section class="res">
+<div class="verdict" id="verdict" aria-live="polite"></div>
+<div class="figs" id="figs"></div>
+<div class="box"><h3>Zoom sur le point de défaut</h3><div class="zoom"><svg id="zsvg" viewBox="0 0 360 172" role="img" aria-label="Coupe du conducteur L1 contre la carcasse"></svg></div><p class="req" id="zmsg"></p></div>
+<div class="box"><h3>Courants dans les conducteurs</h3><div class="scroll"><table class="cur" id="cur"></table></div><p class="req" id="curnote"></p></div>
+<div class="box"><h3>Protections</h3><ul class="prot" id="prot"></ul><p class="req" id="req"></p></div>
+<div class="box" id="torebox"><h3 id="toret">Dans le tore du DDR</h3><div class="tore" id="tore"></div></div>
+<div class="box"><h3>Le calcul</h3><div class="calc" id="calc"></div></div>
+</section>
+</div></main>
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="tools"><h2 style="margin:0">Paramètres</h2><button class="ghost" id="reset">Réinitialiser</button></div>
+<div class="ctrls" id="ctrls"></div>
+</div></section>
+<section class="band" style="padding-top:0">
+<div class="wrap learn">
+<div><h2>Ce qu'il faut retenir</h2><ul id="keep"></ul></div>
+<div><h2>À tester</h2><div class="tests" id="tests"></div></div>
+</div>
+<div class="wrap"><details><summary>Hypothèses du calcul</summary><ul>
+<li>Défaut franc (impédance du défaut nulle), source 230/400 V idéale.</li>
+<li>TN et IT au 2e défaut : méthode conventionnelle. La tension en tête du départ est prise à 0,8 × U0, la réactance des câbles est négligée (valable jusqu'à 120 mm² environ), ρ1 = 1,25 ρ0 = 0,023 Ω·mm²/m pour le cuivre (UTE C 15-105, tableau GA). Pour les fortes sections, l'UTE C 15-105 majore la résistance de 15 % à 150 mm², 20 % à 185 mm², 25 % à 240 mm² et 30 % à 300 mm² pour tenir compte de la réactance. L'étude de projet, elle, calcule toute la boucle par la méthode des impédances (UTE C 15-500).</li>
+<li>Seuils magnétiques pris à leur valeur haute, celle qui garantit le déclenchement : B 5 In, C 10 In, D 20 In.</li>
+<li>Uc en TN et en IT au 2e défaut : chute de tension dans le PE du départ en défaut, vue depuis la terre lointaine.</li>
+<li>IT au 1er défaut : retour par Zn en parallèle avec les capacités des trois phases (3C). Au 2e défaut : neutre non distribué, masses interconnectées, deux départs identiques (même longueur, même section).</li>
+<li>DDR instantané de type général : coupure en 300 ms au plus à IΔn, 150 ms à 2 IΔn, 40 ms à 5 IΔn (IEC 61008 / 61009). Charge triphasée équilibrée ; cos φ de la charge : 0,8 si elle est inductive (moteur, transformateur), environ 0,95 si elle est mixte, 1 si elle est résistive (chauffage, four) ; le courant de défaut est pris en phase avec la tension.</li>
+<li>Corps humain : 1000 Ω (valeur conventionnelle). Temps de coupure maximaux pour un circuit terminal ≤ 32 A sous 230 V : 0,2 s en TT, 0,4 s en TN (IEC 60364-4-41, reprise par la NF C 15-100).</li>
+<li>Outil pédagogique : un dimensionnement réel se vérifie avec un logiciel de calcul (Ecodial, Caneco…).</li>
+</ul></details>
+<nav class="nextnav" id="nextnav"></nav></div>
+</section>
+<script src="../shared.js"></script>
+<script>
+{
+const U0=230,RHO=0.023,RBODY=1000,OM=2*Math.PI*50,SQ3=Math.sqrt(3),NB=' ';
+const K={B:5,C:10,D:20};
+const SECS=[1.5,2.5,4,6,10,16,25,35,50,70,95];
+const INS=[10,16,20,25,32,40,50,63];
+const DEF={reg:'TT',UL:50,RA:30,RB:10,ddr:0.3,In:16,cb:'C',L:60,S:2.5,m:1,ddrTN:0,Zn:1700,C:1,mode:1,Ich:8,I2:4,I3:6,ch:'mono',eq:'moteur',view:'defaut'};
+const KEY='rdn-sim-v1';
+const st=Object.assign({},DEF);
+try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+st.view='defaut';delete st.cut;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const $=id=>document.getElementById(id);
+const nf=(x,d)=>{const a=Math.abs(x);if(d===undefined)d=a>=1000?0:a>=10?1:a>=1?2:3;return x.toLocaleString('fr-FR',{maximumFractionDigits:d})};
+const fI=I=>I<1?nf(I*1000,I<0.01?1:0)+NB+'mA':nf(I,I<100?2:undefined)+NB+'A';
+const fV=V=>nf(V)+NB+'V';
+const REG={
+TT:{n:'TT',d:'Neutre à la terre (RB), masses à une terre locale (RA)',
+keep:['Le courant de défaut revient au transfo par le sol : RA + RB le limitent à quelques ampères.','Le disjoncteur ne le voit pas : d\'où le DDR obligatoire en TT.','Le DDR compare ce qui entre et ce qui sort : le courant de charge s\'annule dans le tore, seul le courant qui fuit par la terre compte.','La qualité de la terre fixe la sensibilité du DDR : RA × IΔn ≤ UL.'],
+tests:[['Terre médiocre : RA = 300 Ω avec un DDR 300 mA',{RA:300,ddr:0.3}],['Même terre avec un DDR 30 mA',{RA:300,ddr:0.03}],['On retire le DDR',{ddr:0}],['Excellente terre : RA = 2 Ω',{RA:2,ddr:0.3}],['Local mouillé : UL = 25 V, RA = 100 Ω, DDR 300 mA',{UL:25,RA:100,ddr:0.3}]]},
+TNS:{n:'TN-S',d:'Neutre à la terre, masses reliées au neutre par un PE séparé',
+keep:['Le défaut devient un court-circuit phase-PE : boucle 100 % métallique, Id de plusieurs centaines d\'ampères.','C\'est le disjoncteur qui protège les personnes, à condition que L ≤ Lmax.','Uc ≈ 0,8 × U0 × m / (1 + m) : environ 92 V avec SPE = Sph, quelle que soit la longueur. Le danger est toujours là, seule la vitesse de coupure compte.'],
+tests:[['Départ long : L = 120 m',{L:120,S:2.5,m:1,cb:'C',ddrTN:0}],['Même départ en courbe B',{L:120,S:2.5,m:1,cb:'B',ddrTN:0}],['Départ long avec un DDR 300 mA',{L:120,S:2.5,m:1,cb:'C',ddrTN:0.3}],['PE réduit : SPE = Sph / 2',{L:60,S:2.5,m:2,cb:'C',ddrTN:0}],['Section 6 mm² sur 120 m',{L:120,S:6,m:1,cb:'C',ddrTN:0}]]},
+TNC:{n:'TN-C',d:'Neutre à la terre, neutre et PE confondus (PEN)',
+keep:['Même principe que le TN-S, mais le neutre et le PE ne font qu\'un : le PEN.','Pas de DDR possible : le courant de défaut repasserait dans le tore par le PEN.','Le PEN ne se coupe jamais et fait au moins 10 mm² en cuivre.'],
+tests:[['Départ 10 mm², 40 A, 80 m',{S:10,In:40,L:80,cb:'C'}],['Même départ sur 200 m',{S:10,In:40,L:200,cb:'C'}],['200 m en courbe B',{S:10,In:40,L:200,cb:'B'}],['200 m en 25 mm²',{S:25,In:40,L:200,cb:'C'}]]},
+IT:{n:'IT',d:'Neutre isolé ou impédant, masses à la terre (RA), CPI',
+keep:['1er défaut : seuls Zn et les capacités du réseau referment la boucle. Id reste minuscule : pas de danger, pas de coupure.','Le CPI signale le défaut : on continue de produire, mais il faut le trouver vite.','2e défaut sur une autre phase : court-circuit entre phases par les masses. On coupe comme en TN, avec une Lmax plus courte.'],
+tests:[['Réseau très étendu : C = 10 µF par phase',{mode:1,C:10}],['Neutre isolé',{mode:1,Zn:0}],['Mauvaise terre et gros réseau : RA = 200 Ω, C = 5 µF',{mode:1,RA:200,C:5}],['Un 2e défaut apparaît',{mode:2}],['2e défaut sur un départ de 40 m',{mode:2,L:40}]]}
+};
+const LOG={RA:[1,1000],RB:[1,100],L:[5,500],C:[0.1,20]};
+const UNIT={RA:'Ω',RB:'Ω',L:'m',C:'µF'};
+const LAB={RA:'RA, terre des masses',RB:'RB, terre du neutre',L:'Longueur du départ L',C:'Capacité de fuite par phase'};
+const toP=(k,v)=>{const[a,b]=LOG[k];return Math.round(1000*Math.log(v/a)/Math.log(b/a))};
+const toV=(k,p)=>{const[a,b]=LOG[k];const x=a*Math.pow(b/a,p/1000);return x<10?Math.round(x*10)/10:x<100?Math.round(x):Math.round(x/5)*5};
+
+function brk(I){const Im=K[st.cb]*st.In;
+if(I>=Im)return{s:'ok',t:'Magnétique : coupure quasi instantanée, Id ≥ Im = '+nf(Im)+NB+'A.'};
+if(I>=1.45*st.In)return{s:'off',t:'Thermique seulement : de quelques secondes à quelques minutes, trop lent. Il faudrait Id ≥ '+nf(Im)+NB+'A pour le magnétique.'};
+if(I>=1.13*st.In)return{s:'off',t:'Thermique : peut rester fermé jusqu\'à une heure.'};
+return{s:'off',t:'Ne déclenche pas : Id reste sous 1,13 × In = '+nf(1.13*st.In)+NB+'A.'}}
+function ddrT(I,d,na){if(na)return{s:'off',t:na};if(!d)return{s:'off',t:'Aucun différentiel installé.'};
+return I>=d?{s:'ok',t:'Déclenche : Id = '+nf(I/d)+' × IΔn.'}:{s:'off',t:'Ne déclenche pas : Id < IΔn = '+fI(d)+'.'}}
+const bName=()=>'Disjoncteur '+st.In+NB+'A courbe '+st.cb;
+const dT=k=>k>=5?'40'+NB+'ms':k>=2?'150'+NB+'ms':'300'+NB+'ms';
+function toreL(Id,d,ret){const L=[];
+const In=pm(nVec());L.push(isTriN()?'Courants de charge : '+st.Ich+', '+st.I2+' et '+st.I3+NB+'A dans les phases, '+fI(In)+' de retour par N. Le tore entoure aussi le neutre : la somme des quatre vaut 0.'+(In>0.01?' Sans le neutre dans le tore, le DDR prendrait ces '+fI(In)+' pour une fuite.':''):st.Ich<=0?'Appareil à vide : aucun courant de charge.':isMono()?'Courant de charge : '+st.Ich+NB+'A partent par L1 et reviennent par N. Dans le tore, l\'aller et le retour s\'annulent.':'Courant de charge : '+st.Ich+NB+'A par phase, équilibré. Ce qui entre par une phase ressort par les deux autres : dans le tore, la somme vaut 0.');
+L.push('Le courant de défaut part par L1 et revient par '+ret+', donc hors du tore : ΔI = Id = '+fI(Id)+'.');
+L.push(!d?'Aucun DDR installé : choisis un IΔn dans les paramètres pour voir sa réaction.':Id>=d?'ΔI = '+nf(Id/d)+' × IΔn ('+fI(d)+') : il déclenche en '+dT(Id/d)+' au plus.':'ΔI reste sous IΔn = '+fI(d)+' : il ne déclenche pas.');
+const It=Math.hypot(st.Ich*pf()+Id,st.Ich*Math.sin(Math.acos(pf())));
+L.push('Sur L1, le disjoncteur voit la charge et le défaut ensemble : environ '+fI(It)+'. '+(It<1.13*st.In?'Moins de 1,13 × In : rien d\'anormal pour lui.':It<K[st.cb]*st.In?'Une surcharge pour lui, trop faible pour son magnétique.':'Assez pour son magnétique.'));
+return L}
+function cutOf(trip,Id,d,Uc,two){
+if(trip==='disj')return{ok:true,t:(two?'Q1 et Q2 voient le même courant : le premier à s\'ouvrir élimine le défaut':'Q1 s\'ouvre sur son déclencheur magnétique')+', en moins de 10'+NB+'ms. La tôle retombe à 0'+NB+'V.'};
+if(trip==='ddr')return{ok:true,t:'Le DDR mesure ΔI = '+nf(Id/d)+' × IΔn et fait ouvrir Q1 en '+dT(Id/d)+' au plus. La tôle retombe à 0'+NB+'V.'};
+return{ok:false,t:'Rien ne coupe : le défaut reste et la tôle reste à '+fV(Uc)+'.'}}
+const RAD=Math.PI/180,PF={moteur:0.8,chauffage:1,eclairage:0.95};
+const pf=()=>PF[st.eq]||0.8,phi=()=>-Math.acos(pf())/RAD;
+const pv=(m,a)=>[m*Math.cos(a*RAD),m*Math.sin(a*RAD)],pa=(a,b)=>[a[0]+b[0],a[1]+b[1]],pm=a=>Math.hypot(a[0],a[1]);
+function isMono(){return st.reg!=='IT'&&st.ch==='mono'}
+function isTriN(){return st.reg!=='IT'&&st.ch==='trin'}
+function nVec(){const ph=phi();return pa(pa(pv(st.Ich,ph),pv(st.I2,ph-120)),pv(st.I3,ph+120))}
+function curTN(Id,ret){const I=st.Ich,l1=pm(pa(pv(I,phi()),[Id,0])),c=st.reg==='TNC',rows=[],nN=c?'PEN (neutre + PE)':'N';
+if(isMono()){rows.push(['L1',I,l1]);rows.push(c?[nN,I,l1]:[nN,I,I])}
+else if(isTriN()){const nv=nVec(),In=pm(nv);rows.push(['L1',I,l1],['L2',st.I2,st.I2],['L3',st.I3,st.I3]);rows.push(c?[nN,In,pm(pa(nv,[Id,0]))]:[nN,In,In])}
+else{rows.push(['L1',I,l1],['L2',I,I],['L3',I,I]);if(c)rows.push([nN,0,Id])}
+if(ret)rows.push([ret,0,Id]);
+const t=c?[isMono()?'Dans un tore : L1 − PEN':'Dans un tore : L1 + L2 + L3 + PEN',0,0]:[isMono()?'Dans le tore : L1 − N':isTriN()?'Dans le tore : L1 + L2 + L3 + N':'Dans le tore : L1 + L2 + L3',0,Id];
+return{rows,t,l1}}
+
+function compute(){
+const r=st.reg,UL=st.UL;let o;
+if(r==='TT'){
+const Id=U0/(st.RA+st.RB),Uc=st.RA*Id,b=brk(Id),d=st.ddr,dr=ddrT(Id,d),cond=d>0&&st.RA*d<=UL;let v;
+if(Uc<=UL)v=['ok','Pas de danger','La tôle ne monte qu\'à '+fV(Uc)+', sous UL = '+UL+NB+'V : le défaut peut durer sans risque pour l\'opérateur. En TT, la norme impose quand même un DDR.'];
+else if(dr.s==='ok'&&cond)v=['ok','Protégé par le DDR','La tôle monte à '+fV(Uc)+', mais le DDR coupe. La condition RA × IΔn ≤ UL est respectée.'];
+else if(dr.s==='ok')v=['warn','Coupé, mais non conforme','Ce défaut franc fait bien déclencher le DDR. Mais RA × IΔn = '+fV(st.RA*d)+' dépasse UL : un défaut moins franc laisserait une tension dangereuse sans déclencher. Il faut baisser RA ou prendre un DDR plus sensible.'];
+else if(b.s==='ok')v=['ok','Coupé par le disjoncteur','Id = '+fI(Id)+' atteint le seuil magnétique : cas rare en TT, avec des prises de terre exceptionnelles.'];
+else v=['danger','Danger : rien ne coupe','La tôle reste à '+fV(Uc)+' tant que le défaut dure. Id = '+fI(Id)+' est bien trop faible pour le disjoncteur'+(d?', et reste sous IΔn.':', et il n\'y a pas de DDR.')];
+o={Id,Uc,v,prot:[[bName(),b],['Différentiel'+(d?' '+fI(d):''),dr]],
+calc:['Id = U0 / (RA + RB) = 230 / ('+nf(st.RA)+' + '+nf(st.RB)+') = '+fI(Id),'Uc = RA × Id = '+nf(st.RA)+' × '+fI(Id)+' = '+fV(Uc)].concat(d?['RA × IΔn = '+nf(st.RA)+' × '+nf(d)+' = '+fV(st.RA*d)+(cond?' ≤ ':' > ')+'UL = '+UL+NB+'V']:[],['IΔn maximal = UL / RA = '+UL+' / '+nf(st.RA)+' = '+fI(UL/st.RA)]),
+x:['IΔn maximal',fI(UL/st.RA)],req:'Si Uc > UL : coupure exigée en 0,2 s au plus (TT, circuit terminal ≤ 32 A, 230 V).'};
+o.trip=b.s==='ok'?'disj':dr.s==='ok'?'ddr':null;o.cut=cutOf(o.trip,Id,d,Uc);o.tore=toreL(Id,d,'la terre');o.toreT='Dans le tore du DDR';o.cur=curTN(Id,'Terre (RA → sol → RB)');
+}else if(r==='TNS'||r==='TNC'){
+const c=r==='TNC',m=c?1:st.m,S=st.S,SPE=S/m,Rph=RHO*st.L/S,Rpe=RHO*st.L/SPE;
+const Id=0.8*U0/(Rph+Rpe),Uc=Rpe*Id,Im=K[st.cb]*st.In,Lmax=0.8*U0*S/(RHO*(1+m)*Im),b=brk(Id);
+const dr=c?ddrT(Id,0,'Impossible en TN-C : le PEN traverserait le tore.'):ddrT(Id,st.ddrTN),pn=c?'PEN':'PE';let v;
+if(Uc<=UL)v=['ok','Pas de danger','Uc = '+fV(Uc)+' reste sous UL.'];
+else if(b.s==='ok')v=['ok','Protégé par le disjoncteur','Boucle 100 % métallique : Id = '+fI(Id)+', assez pour le magnétique. L = '+nf(st.L)+NB+'m ≤ Lmax = '+nf(Lmax)+NB+'m.'];
+else if(dr.s==='ok')v=['ok','Protégé par le DDR','L = '+nf(st.L)+NB+'m dépasse Lmax = '+nf(Lmax)+NB+'m : le disjoncteur seul serait trop lent. Le DDR prend le relais.'];
+else v=['danger','Danger : départ trop long','L = '+nf(st.L)+NB+'m > Lmax = '+nf(Lmax)+NB+'m. Id = '+fI(Id)+' n\'atteint pas Im = '+nf(Im)+NB+'A : seul le thermique réagit, bien après 0,4 s. Solutions : section plus forte, courbe B'+(c?', ou passer en TN-S avec un DDR.':', ou un DDR.')];
+o={Id,Uc,v,prot:[[bName(),b],['Différentiel'+(!c&&st.ddrTN?' '+fI(st.ddrTN):''),dr]],
+calc:['Rph = ρ × L / Sph = 0,023 × '+nf(st.L)+' / '+nf(S)+' = '+nf(Rph)+NB+'Ω','R'+pn+' = ρ × L / S'+pn+' = 0,023 × '+nf(st.L)+' / '+nf(SPE)+' = '+nf(Rpe)+NB+'Ω','Id = 0,8 × U0 / (Rph + R'+pn+') = 184 / '+nf(Rph+Rpe)+' = '+fI(Id),'Uc ≈ R'+pn+' × Id = '+nf(Rpe)+' × '+fI(Id)+' = '+fV(Uc),'Lmax = 0,8 × U0 × Sph / (ρ × (1 + m) × Im) = '+nf(Lmax)+NB+'m, avec m = '+nf(m)+' et Im = '+nf(Im)+NB+'A'],
+x:['Longueur maximale Lmax',nf(Lmax)+NB+'m'],req:'Uc > UL : coupure exigée en 0,4 s au plus (TN, circuit terminal ≤ 32 A, 230 V).'};
+o.trip=b.s==='ok'?'disj':dr.s==='ok'?'ddr':null;o.cut=cutOf(o.trip,Id,c?0:st.ddrTN,Uc);o.cur=curTN(Id,c?'':'PE');
+if(c){o.toreT='Et si on mettait un DDR ?';o.tore=['Impossible en TN-C : le courant de défaut revient par le PEN, qui passe lui-même dans le tore.','L\'aller par L1 et le retour par le PEN se compensent : ΔI = 0, le DDR ne verrait rien. Et le PEN ne doit jamais être coupé.']}
+else{o.toreT='Dans le tore du DDR';o.tore=toreL(Id,st.ddrTN,'le PE')}
+}else if(st.mode==1){
+const g=st.Zn>0?1/st.Zn:0,bc=OM*3*st.C*1e-6,den=g*g+bc*bc,zr=g/den,zi=-bc/den,Zt=Math.hypot(zr,zi),Zl=Math.hypot(st.RA+zr,zi);
+const Id=U0/Zl,Uc=st.RA*Id,b=brk(Id);let v;
+if(Uc<=UL)v=['ok','Pas de danger, pas de coupure','Id ne vaut que '+fI(Id)+' : la tôle monte à '+fV(Uc)+'. L\'atelier continue de tourner et le CPI donne l\'alarme. Il faut trouver le défaut avant qu\'un 2e n\'apparaisse.'];
+else v=['danger','Dangereux dès le 1er défaut','Réseau trop capacitif ou RA trop forte : Uc = '+fV(Uc)+' dépasse UL. La condition RA × Id ≤ UL n\'est plus respectée, il faudrait couper.'];
+o={Id,Uc,v,prot:[['Contrôleur d\'isolement (CPI)',{s:'ok',t:'Alarme : isolement en défaut. Il signale, il ne coupe pas.'}],[bName(),b]],
+calc:[(st.Zn>0?'Zn ∥ 3C = '+nf(st.Zn)+NB+'Ω ∥ '+nf(1/bc)+NB+'Ω → |Z| = '+nf(Zt)+NB+'Ω':'Neutre isolé : retour par les capacités seules, 1 / (3Cω) = '+nf(1/bc)+NB+'Ω'),'Id = U0 / |RA + Z| = 230 / '+nf(Zl)+' = '+fI(Id),'Uc = RA × Id = '+nf(st.RA)+' × '+fI(Id)+' = '+fV(Uc)],
+x:['Impédance de retour',nf(Zt)+NB+'Ω'],req:'1er défaut : aucune coupure exigée tant que RA × Id ≤ UL. Le CPI est obligatoire.'};
+{const I=st.Ich,th=-Math.atan2(zi,st.RA+zr)/RAD,l1=pm(pa(pv(I,phi()),pv(Id,th)));o.cur={rows:[['L1',I,l1],['L2',I,I],['L3',I,I],['Terre (RA → sol → Zn ∥ C)',0,Id]],t:null,l1}}
+o.trip=null;o.cut=Uc<=UL?{ok:true,t:'Au 1er défaut, on ne coupe pas : le CPI signale et l\'atelier continue de tourner.'}:{ok:false,t:'Rien ne coupe au 1er défaut, et ici la tôle reste à '+fV(Uc)+' : dangereux.'};
+}else{
+const m=st.m,S=st.S,SPE=S/m,U=SQ3*U0,Id=0.8*U*S/(2*RHO*(1+m)*st.L),Rpe=RHO*st.L/SPE,Uc=Rpe*Id,Im=K[st.cb]*st.In,Lmax=0.8*U*S/(2*RHO*(1+m)*Im),b=brk(Id);let v;
+if(Uc<=UL)v=['ok','Pas de danger','Uc = '+fV(Uc)+' reste sous UL.'];
+else if(b.s==='ok')v=['ok','Protégé par le disjoncteur','Le 2e défaut crée un court-circuit entre L1 et L3 à travers les masses : Id = '+fI(Id)+' ≥ Im. L = '+nf(st.L)+NB+'m ≤ Lmax = '+nf(Lmax)+NB+'m.'];
+else v=['danger','Danger : départ trop long','L = '+nf(st.L)+NB+'m > Lmax = '+nf(Lmax)+NB+'m. Id = '+fI(Id)+' n\'atteint pas Im = '+nf(Im)+NB+'A : seul le thermique réagit, bien après 0,4 s. Solutions : section plus forte ou courbe B.'];
+o={Id,Uc,v,prot:[['Contrôleur d\'isolement (CPI)',{s:'ok',t:'Il avait signalé le 1er défaut : c\'est maintenant au disjoncteur de couper.'}],[bName(),b]],
+calc:['Boucle entre deux phases : √3 × U0 = '+nf(U,0)+NB+'V','Id = 0,8 × √3 × U0 × Sph / (2 × ρ × (1 + m) × L) = '+fI(Id),'Uc ≈ RPE × Id = '+nf(Rpe)+' × '+fI(Id)+' = '+fV(Uc),'Lmax = '+nf(Lmax)+NB+'m, soit √3 / 2 ≈ 0,87 fois la Lmax du TN'],
+x:['Longueur maximale Lmax',nf(Lmax)+NB+'m'],req:'2e défaut, masses interconnectées : coupure exigée comme en TN, 0,4 s au plus.'};
+o.trip=b.s==='ok'?'disj':null;o.cut=cutOf(o.trip,Id,0,Uc,true);
+{const I=st.Ich,f=pv(Id,-30),l1=pm(pa(pv(I,phi()),f)),l3=pm(pa(pv(I,phi()+120),[-f[0],-f[1]]));o.cur={rows:[['L1, départ de Q1',I,l1],['L2',I,I],['L3, départ de Q2',I,l3],['PE entre les deux masses',0,Id]],t:null,l1}}
+}
+o.cart=['Schéma '+REG[r].n+(r==='IT'?(st.mode==1?' · 1er défaut':' · 2e défaut'):''),'U0 = 230'+NB+'V','UL = '+UL+NB+'V',REG[r].d];
+return o;}
+
+const fig=$('fig'),svg=$('svg');let R=null;
+function draw(){
+if(!R)return;const W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;
+const r=st.reg,it=r==='IT',n=W<520;
+const tw=Math.max(80,Math.round(W*.13)),tx=12+tw/2,x0=12+tw,x1=W-12,bx=x1-34;
+const yL=[40,56,72],yN=88,yPE=104,yQ=114,yT=143,yM=160,mh=112,yG=H-30,yRt=yG-62,yRb=yG-32,yF=yM+14,yK=yM+mh+16,cyM=yM+56,rM=18;
+const span=x1-x0,mw=Math.min(124,Math.max(88,span*.34));
+const mx1=x0+span*(it?.42:.56),mx2=x0+span*.8;
+const mc=mx=>({l:mx-mw/2,d:[mx-mw/2+14,mx-mw/2+27,mx-mw/2+40,mx-mw/2+53],k:mx+mw/2});
+const M1=mc(mx1),M2=mc(mx2),col=['var(--l1)','var(--l2)','var(--l3)'];
+const ln=(a,b,c,d,s,w,ex)=>'<line x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+d+'" stroke="'+s+'" stroke-width="'+(w||2)+'"'+(ex||'')+'/>';
+const pe=(a,b,c,d)=>ln(a,b,c,d,'var(--pe)',3)+ln(a,b,c,d,'var(--pey)',3,' stroke-dasharray="6 6"');
+const tt=(x,y,t,a,cls,sty)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+(a||'start')+'" dominant-baseline="middle"'+(cls?' class="'+cls+'"':'')+(sty?' style="'+sty+'"':'')+'>'+t+'</text>';
+const rs=(x,y,c)=>'<rect x="'+(x-6)+'" y="'+y+'" width="12" height="30" rx="2" fill="var(--sheet)" stroke="'+c+'" stroke-width="1.6"/>';
+const dt=(x,y,c)=>'<circle cx="'+x+'" cy="'+y+'" r="3" fill="'+c+'"/>';
+let s='<rect x="0" y="'+yG+'" width="'+W+'" height="'+(H-yG)+'" fill="var(--earth)"/>'+ln(0,yG,W,yG,'var(--mute)',1)+tt(x1,yG+15,'sol','end');
+const yS=138,yc0=96,yc1=126,WX=[12+tw*.25,12+tw*.5,12+tw*.75];
+const coils=()=>WX.map(x=>'<path d="M'+x+','+yc0+' a5,5 0 0 1 0,10 a5,5 0 0 1 0,10 a5,5 0 0 1 0,10" fill="none" stroke="var(--ink)" stroke-width="1.8"/>').join('');
+s+='<rect x="12" y="24" width="'+tw+'" height="126" rx="4" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.2"/>'+tt(12,12,n?'Transfo · Dyn11':'Transfo HTA/BT · 20 kV / 400 V · Dyn11','start','hd');
+WX.forEach((x,i)=>{s+=ln(x,yL[i],x,yc0,col[i],2)+ln(x,yL[i],x0,yL[i],col[i],2)+ln(x,yc1,x,yS,'var(--ink)',1.6)});
+s+=ln(WX[0],yS,WX[2],yS,'var(--ink)',1.6)+'<circle cx="'+tx+'" cy="'+yS+'" r="3.5" fill="var(--ink)"/>';
+s+=tt(tx+8,166,'point neutre','start','','font-size:12px');
+if(r!=='IT')s+=(r==='TNC'?pe(WX[2],yS,x0-8,yS)+pe(x0-8,yS,x0-8,yN)+pe(x0-8,yN,x0,yN):ln(WX[2],yS,x0-8,yS,'var(--n)',2)+ln(x0-8,yS,x0-8,yN,'var(--n)',2)+ln(x0-8,yN,x0,yN,'var(--n)',2));
+s+=coils();
+const ends=[];
+yL.forEach((y,i)=>{s+=ln(x0,y,bx,y,col[i],2);ends.push([y,'L'+(i+1)])});
+if(r==='TT'||r==='TNS'){s+=ln(x0,yN,bx,yN,'var(--n)',2);ends.push([yN,'N'])}
+if(r==='TNC'){s+=pe(x0,yN,bx,yN);ends.push([yN,'PEN'])}
+if(r==='TNS'){s+=pe(x0,yPE,bx,yPE)+pe(x0+10,yN,x0+10,yPE)+dt(x0+10,yN,'var(--pe)')+dt(x0+10,yPE,'var(--pe)');ends.push([yPE,'PE'])}
+ends.forEach(e=>{s+=tt(x1,e[0],e[1],'end')});
+if(it){
+if(st.Zn>0)s+=ln(tx,yS,tx,yRt,'var(--ink)',1.4)+rs(tx,yRt,'var(--ink)')+ln(tx,yRt+30,tx,yG,'var(--ink)',1.4)+tt(tx+12,yRt+8,'Zn')+tt(tx+12,yRt+24,'∥ C');
+else s+=ln(tx,yS,tx,yRt+4,'var(--ink)',1.4)+ln(tx,yRt+26,tx,yG,'var(--ink)',1.4)+tt(tx+10,yRt+15,'isolé');
+s+=ln(tx,211,tx+12,211,'var(--ink)',1.2)+'<rect x="'+(tx+12)+'" y="200" width="38" height="22" rx="3" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.2"/>'+tt(tx+31,211,'CPI','middle');
+}else s+=ln(tx,yS,tx,yRt,'var(--ink)',1.4)+rs(tx,yRt,'var(--ink)')+ln(tx,yRt+30,tx,yG,'var(--ink)',1.4)+tt(tx+12,yRt+15,r==='TT'&&!n?'RB '+nf(st.RB)+NB+'Ω':'RB');
+const nrm=st.view==='normal',open=st.view==='coupure'&&!!R.trip,dd=r==='TT'?st.ddr:r==='TNS'?st.ddrTN:0,mono=isMono(),trin=isTriN();
+const NW=M=>({x:M.d[0],y:yN,c:r==='TNC'?'pen':'var(--n)',a:0,nt:1});
+const wires=(M,first)=>first&&mono?[NW(M),{x:M.d[1],y:yL[0],c:col[0],a:st.Ich}]:first&&trin?[NW(M)].concat([0,1,2].map(i=>({x:M.d[i+1],y:yL[i],c:col[i],a:[st.Ich,st.I2,st.I3][i]}))):[0,1,2].map(i=>({x:M.d[i],y:yL[i],c:col[i],a:st.Ich}));
+const W1=wires(M1,true),W2=wires(M2,false);
+const wl=(x,a,b,c,w)=>c==='pen'?pe(x,a,x,b):ln(x,a,x,b,c,w);
+const yE=()=>cyM-18;
+const sym=(M,name,ph)=>{const a=M.l+10,b=Math.min(M.k-10,M.l+100);return '<rect x="'+a+'" y="'+(cyM-18)+'" width="'+(b-a)+'" height="36" rx="3" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.6"/>'+tt((a+b)/2,cyM-7,'Récepteur','middle','','font-size:12px;font-weight:600')+tt((a+b)/2,cyM+9,name?name+' · '+ph:ph,'middle','','font-size:12px')};
+const mach=(M,Ws,name,ph,q)=>{
+let t='<rect x="'+M.l+'" y="'+yM+'" width="'+mw+'" height="'+mh+'" rx="4" fill="var(--metal)" stroke="var(--ink)" stroke-width="2.2"/>';
+t+=tt(M.l+(M.k-M.l)/2,yM+mh-12,mw>=110?'carcasse (masse)':'carcasse','middle','','font-size:12px;stroke:var(--metal)');
+Ws.forEach(o=>{const e=yE(M,o.x);t+=(open?wl(o.x,o.y,yQ,o.c,1.6)+ln(o.x,yQ+14,o.x,yM,'var(--mute)',1.4,' stroke-dasharray="3 4"'):wl(o.x,o.y,yM,o.c,1.6))+dt(o.x,o.y,o.c==='pen'?'var(--pe)':o.c);
+});
+t+=sym(M,name,ph);
+const a=Ws[0].x,b=Ws[Ws.length-1].x;
+t+='<rect x="'+(a-7)+'" y="'+yQ+'" width="'+(b-a+14)+'" height="14" rx="2" fill="'+(open?'color-mix(in srgb,var(--ok) 40%,var(--sheet))':'var(--sheet)')+'" stroke="var(--ink)" stroke-width="1.2"/>'+tt(a-12,yQ+7,q,'end');
+return t};
+const inner=Ws=>Ws.map(o=>ln(o.x,yM-1,o.x,yE(),'var(--sheet)',6)+(open?ln(o.x,yM,o.x,yE(),'var(--mute)',1.4,' stroke-dasharray="3 4"'):wl(o.x,yM,yE(),o.c,1.6))).join('');
+s+=mach(M1,W1,it?'n°1':'',mono?'1~':trin?(r==='TNC'?'3~ + PEN':'3~ + N'):'3~','Q1');
+if(it)s+=mach(M2,W2,'n°2','3~','Q2');
+if(dd>0){const a=W1[0].x,b=W1[W1.length-1].x,hit=R.Id>=dd&&!open&&!nrm;s+='<ellipse cx="'+((a+b)/2)+'" cy="'+yT+'" rx="'+((b-a)/2+9)+'" ry="6" fill="none" stroke="'+(hit?'var(--fault)':'var(--ink)')+'" stroke-width="2.5"/>'+tt(a-12,yT,n?'DDR':'DDR '+fI(dd),'end')}
+if(r==='TT'||it)s+=pe(M1.k,yM+mh,M1.k,yRt)+rs(M1.k,yRt,'var(--pe)')+pe(M1.k,yRt+30,M1.k,yG)+tt(M1.k+12,yRt+15,n?'RA':'RA '+nf(st.RA)+NB+'Ω');
+if(it)s+=pe(M2.k,yM+mh,M2.k,yK)+pe(M1.k,yK,M2.k,yK)+dt(M1.k,yK,'var(--pe)');
+if(r==='TNS')s+=pe(M1.k,yM,M1.k,yPE)+dt(M1.k,yPE,'var(--pe)');
+if(r==='TNC')s+=pe(M1.k,yM,M1.k,yN)+dt(M1.k,yN,'var(--pe)');
+const F1=mono||trin?M1.d[1]:M1.d[0],F2=M2.d[2],yB=yM+86,two=it&&st.mode==2;let P;
+const head=[[tx,yS],[WX[0],yS],[WX[0],yL[0]],[x0,yL[0]],[F1,yL[0]],[F1,yM],[M1.k,yM]];
+if(r==='TNS')P=head.concat([[M1.k,yPE],[x0+10,yPE],[x0+10,yN],[x0-8,yN],[x0-8,yS],[tx,yS]]);
+else if(r==='TNC')P=head.concat([[M1.k,yN],[x0-8,yN],[x0-8,yS],[tx,yS]]);
+else if(two)P=head.concat([[M1.k,yK],[M2.k,yK],[M2.k,yM],[F2,yM],[F2,yL[2]],[WX[2],yL[2]],[WX[2],yS],[tx,yS]]);
+else P=head.concat([[M1.k,yG],[tx,yG],[tx,yS]]);
+const w=Math.max(2.5,Math.min(9,2.5+1.6*Math.log10(Math.max(R.Id,1e-3)/0.1))),pts=P.map(p=>p.join(',')).join(' ');
+const lp=Q=>'<polyline class="flow2" points="'+Q.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="var(--ld)" stroke-width="2.5" stroke-linejoin="round"/>';
+const act=Ws=>Ws.filter(o=>o.nt?(mono?st.Ich>0:pm(nVec())>0.01):o.a>0);
+const ph=o=>{const i=yL.indexOf(o.y);return lp([[tx,yS],[WX[i],yS],[WX[i],o.y],[o.x,o.y],[o.x,yM]])};
+if(!open){act(W1).forEach(o=>{s+=o.nt?lp([[o.x,yM],[o.x,yN],[x0-8,yN],[x0-8,yS],[tx,yS]]):ph(o)});if(it)act(W2).forEach(o=>{s+=ph(o)})}
+if(!open&&!nrm){s+='<polyline points="'+pts+'" fill="none" stroke="var(--fault)" stroke-opacity=".2" stroke-width="'+(w+5)+'" stroke-linejoin="round"/>';
+s+='<polyline class="flow" points="'+pts+'" fill="none" stroke="var(--fault)" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"/>'}
+s+=coils()+inner(W1)+(it?inner(W2):'');
+if(!open){act(W1).forEach(o=>{s+=lp([[o.x,yM],[o.x,yE()]])});if(it)act(W2).forEach(o=>{s+=lp([[o.x,yM],[o.x,yE()]])})}
+const fm=(x,y)=>'<polygon points="'+[[x+3,y-15],[x-8,y+2],[x-1,y+2],[x-4,y+15],[x+9,y-3],[x+2,y-3]].map(q=>q.join(',')).join(' ')+'" fill="'+(open?'var(--mute)':'var(--spark)')+'" stroke="var(--ink)" stroke-width="1.3" stroke-linejoin="round"/>';
+if(!nrm)s+=fm(F1,yM)+(two?fm(F2,yM):'');
+s+=nrm?tt(x0+6,28,trin?'I charge : '+st.Ich+' / '+st.I2+' / '+st.I3+NB+'A':st.Ich>0?'I charge = '+fI(st.Ich):'Appareil à vide','start','','fill:var(--ld);font-weight:600'):open?tt(x0+6,28,'Défaut éliminé','start','','fill:var(--ok);font-weight:600'):tt(x0+6,28,'Id = '+fI(R.Id),'start','','fill:var(--fault);font-weight:600');
+const Ucs=open||nrm?0:R.Uc,ox=M1.l-30,dg=Ucs>st.UL,oc=dg?'var(--fault)':'var(--ok)';
+s+='<g stroke="'+oc+'" stroke-width="3" stroke-linecap="round" fill="none"><circle cx="'+ox+'" cy="'+(yG-98)+'" r="8"/>'+ln(ox,yG-90,ox,yG-46,oc,3)+ln(ox,yG-80,M1.l,yM+mh-14,oc,3)+ln(ox,yG-46,ox-9,yG,oc,3)+ln(ox,yG-46,ox+9,yG,oc,3)+'</g>';
+s+=tt(M1.l-6,yG-122,'Uc = '+fV(Ucs),'end','','fill:'+oc+';font-weight:600');
+svg.innerHTML=s;
+svg.setAttribute('aria-label','Schéma '+REG[r].n+' : courant de défaut '+fI(R.Id)+', tension de contact '+fV(R.Uc));
+}
+
+function rng(k,hint){return '<div class="ctl"><label for="c-'+k+'">'+LAB[k]+'<output id="o-'+k+'">'+nf(st[k])+NB+UNIT[k]+'</output></label><input type="range" id="c-'+k+'" data-k="'+k+'" min="0" max="1000" value="'+toP(k,st[k])+'">'+(hint?'<p class="hint">'+hint+'</p>':'')+'</div>'}
+function seg(k,lab,opts,hint,dis,cur){const c=cur===undefined?st[k]:cur;return '<div class="ctl"><span class="lab" id="l-'+k+'">'+lab+'</span><div class="seg" role="group" aria-labelledby="l-'+k+'">'+opts.map(o=>'<button data-k="'+k+'" data-v="'+o[0]+'" aria-pressed="'+(String(c)===String(o[0]))+'"'+(dis?' disabled':'')+'>'+o[1]+'</button>').join('')+'</div>'+(hint?'<p class="hint">'+hint+'</p>':'')+'</div>'}
+function sel(k,lab,list,unit,hint){return '<div class="ctl"><label for="c-'+k+'">'+lab+'</label><select id="c-'+k+'" data-k="'+k+'">'+list.map(v=>'<option value="'+v+'"'+(v===st[k]?' selected':'')+'>'+nf(v)+NB+unit+'</option>').join('')+'</select>'+(hint?'<p class="hint">'+hint+'</p>':'')+'</div>'}
+function ctrlHTML(){const r=st.reg,o=[];
+const bk=()=>{o.push(sel('In','Calibre du disjoncteur In',INS,'A'));o.push(seg('cb','Courbe',[['B','B · 5 In'],['C','C · 10 In'],['D','D · 20 In']],'Seuil magnétique qui garantit le déclenchement.'))};
+const ul=()=>o.push(seg('UL','Tension limite UL',[[50,'50 V · local sec'],[25,'25 V · mouillé']]));
+if(r==='TT'){o.push(rng('RA'),rng('RB'),seg('ddr','Différentiel IΔn',[[0,'Aucun'],[0.03,'30 mA'],[0.3,'300 mA'],[0.5,'500 mA'],[1,'1 A']]));bk();ul()}
+else if(r==='TNS'||r==='TNC'){const c=r==='TNC';o.push(rng('L'),sel('S','Section de phase Sph',SECS.filter(v=>!c||v>=10),'mm²',c?'Le PEN fait au moins 10 mm² Cu et a ici la section des phases.':''));
+if(!c)o.push(seg('m','Section du PE',[[1,'SPE = Sph'],[2,'SPE = Sph / 2']],'m = Sph / SPE'));
+bk();o.push(seg('ddrTN','Différentiel IΔn',[[0,'Aucun'],[0.03,'30 mA'],[0.3,'300 mA'],[1,'1 A']],c?'Impossible en TN-C : le PEN traverserait le tore.':'Utile quand L dépasse Lmax.',c,c?0:undefined));ul()}
+else{o.push(seg('mode','Situation',[[1,'1er défaut'],[2,'2e défaut']]));
+if(st.mode==1)o.push(rng('RA'),seg('Zn','Impédance de neutre Zn',[[0,'Isolé'],[1000,'1000 Ω'],[1700,'1700 Ω'],[2500,'2500 Ω']]),rng('C','Plus le réseau est étendu (câbles longs, filtres CEM), plus C est grande.'));
+else{o.push(rng('L','Les deux départs en défaut ont la même longueur et la même section.'),sel('S','Section de phase Sph',SECS,'mm²'),seg('m','Section du PE',[[1,'SPE = Sph'],[2,'SPE = Sph / 2']]));bk()}
+ul()}
+return o.join('')}
+
+function update(){
+R=compute();const v=R.v,dg=R.Uc>st.UL,uc=dg?'var(--fault)':'var(--ok)',pct=x=>Math.min(100,x/240*100);
+$('verdict').className='verdict '+v[0];$('verdict').innerHTML='<h2>'+v[1]+'</h2><p>'+v[2]+'</p>';
+$('figs').innerHTML='<div><small>Tension de contact Uc</small><span class="big" style="color:'+uc+'">'+fV(R.Uc)+'</span><div class="meter" aria-hidden="true"><i style="width:'+pct(R.Uc)+'%;background:'+uc+'"></i><b style="left:'+pct(st.UL)+'%"></b></div><small>repère : UL = '+st.UL+NB+'V</small></div>'
++'<div><small>Courant de défaut Id</small><span class="big">'+fI(R.Id)+'</span></div>'
++'<div><small>Courant dans le corps (1000 Ω)</small><span class="big">'+fI(R.Uc/RBODY)+'</span></div>'
++'<div><small>'+R.x[0]+'</small><span class="big">'+R.x[1]+'</span></div>';
+$('prot').innerHTML=R.prot.map(p=>'<li><span class="dot '+p[1].s+'"></span><div><b>'+p[0]+'</b>'+p[1].t+'</div></li>').join('');
+$('req').textContent=R.req;
+$('torebox').hidden=!R.tore;
+if(R.tore){$('toret').textContent=R.toreT;$('tore').innerHTML=R.tore.map(t=>'<div>'+t+'</div>').join('')}
+document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===st.view)));
+const cm=$('cutmsg'),I=st.Ich,mono=isMono();
+if(st.view==='coupure'){cm.className=R.cut.ok?'ok':'danger';cm.textContent=R.cut.t}
+else if(st.view==='normal'){cm.className='';cm.textContent=isTriN()?'Fonctionnement normal : '+I+', '+st.I2+' et '+st.I3+NB+'A dans les phases. Le déséquilibre revient par '+(st.reg==='TNC'?'le PEN':'le neutre')+' : '+fI(pm(nVec()))+'. Rien ne passe par la terre ni par le PE.':I<=0?'Appareil à vide : aucun courant ne circule.':(mono?'Fonctionnement normal : '+I+NB+'A partent par L1 et reviennent par '+(st.reg==='TNC'?'le PEN':'N')+'.':'Fonctionnement normal : '+I+NB+'A dans chaque phase, la charge équilibrée n\'utilise pas le neutre.')+' Rien ne passe par la terre ni par le PE.'}
+else{cm.className='';cm.textContent='Défaut en cours : la tôle est à '+fV(R.Uc)+'.'}
+{const tr=!!R.trip&&!(st.reg==='IT'&&st.mode==1),fc=x=>x<1e-9?'0':fI(x),col=['normal','defaut','coupure'].indexOf(st.view)+1,on=i=>i===col?' class="on"':'';
+const row=(a,cls)=>{const af=tr?0:a[2],chg=Math.abs(a[2]-a[1])>1e-6;return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+a[0]+'</td><td'+on(1)+'>'+fc(a[1])+'</td><td'+(col===2?' class="on'+(chg?' chg':'')+'"':chg?' class="chg"':'')+'>'+fc(a[2])+'</td><td'+on(3)+'>'+fc(af)+'</td></tr>'};
+$('cur').innerHTML='<thead><tr><th>Conducteur</th><th'+on(1)+'>Normal</th><th'+on(2)+'>Défaut</th><th'+on(3)+'>Après coupure</th></tr></thead><tbody>'+R.cur.rows.map(a=>row(a)).join('')+(R.cur.t?row(R.cur.t,'t'):'')+'</tbody>';
+const l1=R.cur.l1,sum=I+R.Id,sf=sum.toLocaleString('fr-FR',{maximumFractionDigits:2})+NB+'A';$('curnote').textContent='Valeurs efficaces, cos φ de la charge = '+nf(pf(),2)+'. '+(I>0&&R.Id>0.05?(Math.abs(l1-sum)<0.01?'Charge résistive : charge et défaut sont en phase, ils s\'additionnent directement : '+fI(I)+' + '+fI(R.Id)+' = '+sf+' sur L1.':'Charge et défaut s\'additionnent comme des vecteurs : '+fI(I)+' + '+fI(R.Id)+' donnent '+fI(l1)+' sur L1, pas '+sf+'.'):'')}
+$('calc').innerHTML=R.calc.map(t=>'<div>'+t+'</div>').join('');
+$('mdot').className='dot '+v[0];
+$('mtxt').textContent=REG[st.reg].n+' · Uc '+fV(R.Uc)+' · Id '+fI(R.Id);
+$('cart').innerHTML=R.cart.map(t=>'<span>'+t+'</span>').join('');
+const lg=[['var(--fault)','Courant de défaut, épaisseur selon Id'],['var(--ld)','Courant de charge'],['var(--metal)','Carcasse métallique (masse)'],['var(--l1)','L1'],['var(--l2)','L2'],['var(--l3)','L3']];
+if(st.reg==='TT'||st.reg==='TNS')lg.push(['var(--n)','N']);
+const gy='repeating-linear-gradient(90deg,var(--pe) 0 6px,var(--pey) 6px 12px)';
+lg.push([gy,st.reg==='TNC'?'PEN':'PE']);
+$('legend').innerHTML='<span><svg width="14" height="18" viewBox="-8 -12 16 24" aria-hidden="true"><polygon points="2,-11 -6,1 -1,1 -3,11 7,-2 2,-2" fill="var(--spark)" stroke="var(--ink)" stroke-width="1.2"/></svg>Défaut d\'isolement : L1 touche la carcasse</span>'+lg.map(l=>'<span><i style="background:'+l[0]+'"></i>'+l[1]+'</span>').join('');
+draw();drawZoom();save();if(PJ)PJ.changed()}
+
+function drawZoom(){
+const v=st.view,nrm=v==='normal',cut=v==='coupure'&&!!R.trip,r=st.reg,it2=r==='IT'&&st.mode==2;
+const dest=r==='TNS'||it2?'le PE':r==='TNC'?'le PEN':'la terre (RA)';
+const L=(a,b,c,d,col,w,ex)=>'<line x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+d+'" stroke="'+col+'" stroke-width="'+w+'"'+(ex||'')+'/>';
+const T=(x,y,t,a,sty)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+(a||'start')+'" dominant-baseline="middle"'+(sty?' style="'+sty+'"':'')+'>'+t+'</text>';
+let z='<defs><pattern id="hz" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="var(--ink)" stroke-opacity=".25" stroke-width="2"/></pattern></defs>';
+z+='<rect x="10" y="114" width="340" height="24" fill="var(--metal)" stroke="var(--ink)" stroke-width="1.5"/><rect x="10" y="114" width="340" height="24" fill="url(#hz)"/>';
+z+=T(14,158,'Carcasse métallique (tôle)')+(r==='TNC'||r==='TNS'||r==='TT'||r==='IT'?T(326,158,'vers '+dest,'end'):'');
+z+=r==='TNC'?L(338,138,338,172,'var(--pe)',4)+L(338,138,338,172,'var(--pey)',4,' stroke-dasharray="6 6"'):L(338,138,338,172,'var(--pe)',4)+L(338,138,338,172,'var(--pey)',4,' stroke-dasharray="6 6"');
+z+='<rect x="10" y="50" width="340" height="44" rx="22" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/>';
+z+='<rect x="10" y="66" width="340" height="12" fill="var(--cu)"/>';
+if(!nrm){z+='<polygon points="160,94 166,86 172,95 178,85 184,95 190,86 196,94" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.2" stroke-linejoin="round"/>';
+z+='<polygon points="170,78 190,78 194,114 166,114" fill="var(--cu)" stroke="var(--ink)" stroke-width="1"/>'}
+z+=T(14,26,'Conducteur L1 : âme en cuivre')+L(70,34,70,64,'var(--mute)',1,' stroke-dasharray="2 3"');
+z+=T(346,26,'isolant','end')+L(318,34,300,52,'var(--mute)',1,' stroke-dasharray="2 3"');
+const fl=(pts,col,w,cls)=>'<polyline'+(cls?' class="'+cls+'"':'')+' points="'+pts+'" fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-linejoin="round"/>';
+if(nrm){if(st.Ich>0)z+=fl('14,72 346,72','var(--ld)',4,'flow2');z+=T(180,104,'isolant intact : aucun contact','middle','fill:var(--ok);font-weight:600')}
+else if(cut){z+=T(206,104,'Q1 ouvert','start','fill:var(--ok);font-weight:600')}
+else{if(st.Ich>0)z+=fl('14,70 346,70','var(--ld)',3,'flow2');
+z+=fl('14,74 180,74 180,126 338,126 338,170','var(--fault)',5,'flow');
+[[198,98,206,92],[198,108,208,108],[160,98,152,92]].forEach(q=>{z+=L(q[0],q[1],q[2],q[3],'var(--spark)',3)});
+z+=T(206,104,'isolant percé','start','fill:var(--fault);font-weight:600')}
+$('zsvg').innerHTML=z;
+const zm=$('zmsg');
+zm.textContent=nrm?'Fonctionnement normal : l\'isolant sépare le cuivre de la tôle. Le courant reste dans le conducteur et la carcasse est à 0 V.'
+:cut?'Q1 a ouvert : le cuivre touche toujours la tôle, mais plus rien n\'est sous tension. Il faudra réparer l\'isolant avant de remettre sous tension.'
+:'L\'isolant a cédé, typiquement là où le câble entre dans l\'appareil et frotte sur l\'arête de la tôle : le cuivre de L1 touche la carcasse (contact franc). Le courant de défaut ('+fI(R.Id)+') passe dans la carcasse vers '+dest+', et la tôle monte à '+fV(R.Uc)+'.'+(v==='coupure'?' Rien ne coupe : ça reste ainsi.':'');}
+function renderCtrls(){$('ctrls').innerHTML=ctrlHTML();renderLoad()}
+const AMPS=[0,2,4,6,8,10,12,16];
+function renderLoad(){const r=st.reg,it=r==='IT',c=r==='TNC',n=c?'PEN':'N',o=[];
+o.push(seg('ch','Type de charge',[['mono','Mono · L1 + '+n],['tri','Tri · 3 phases'],['trin','Tri + '+n]],it?'En IT, le neutre n\'est pas distribué : charge triphasée seulement.':'',false,it?'tri':undefined).replace(/data-v="(mono|trin)"/g,it?'data-v="$1" disabled':'data-v="$1"'));
+o.push(seg('eq','Nature de la charge',[['moteur','Inductive · cos φ 0,8'],['eclairage','Mixte · 0,95'],['chauffage','Résistive · 1']],'Inductive : moteur, transformateur. Résistive : chauffage, four.'));
+if(isTriN())o.push('<div class="ctl"><span class="lab">Courant par phase</span><div class="tri3">'+[['Ich','L1'],['I2','L2'],['I3','L3']].map(q=>'<div><label for="c-'+q[0]+'">'+q[1]+'</label><select id="c-'+q[0]+'" data-k="'+q[0]+'">'+[...new Set(AMPS.concat([st[q[0]]]))].sort((a,b)=>a-b).map(v=>'<option value="'+v+'"'+(v===st[q[0]]?' selected':'')+'>'+nf(v)+NB+'A</option>').join('')+'</select></div>').join('')+'</div><p class="hint">Phases déséquilibrées : la différence revient par le '+(c?'PEN':'neutre')+'.</p></div>');
+else o.push(seg('Ich',it||!isMono()?'Courant par phase':'Courant de charge',BT.withCur([[0,'À vide'],[4,'4 A'],[8,'8 A'],[16,'16 A']],st.Ich,nf(st.Ich)+' A')));
+$('loadbar').innerHTML=o.join('')}
+function renderAll(){
+document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r===st.reg)));
+renderCtrls();
+$('keep').innerHTML=REG[st.reg].keep.map(t=>'<li>'+t+'</li>').join('');
+$('tests').innerHTML=REG[st.reg].tests.map((t,i)=>'<button data-i="'+i+'">'+t[0]+'</button>').join('');
+update()}
+
+$('views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.view=b.dataset.v;update()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.reg=b.dataset.r;st.view='defaut';if(st.reg==='TNC'&&st.S<10)st.S=10;renderAll()});
+for(const C of [$('ctrls'),$('loadbar')]){
+C.addEventListener('input',e=>{const t=e.target;if(t.type!=='range')return;const k=t.dataset.k;st[k]=toV(k,+t.value);$('o-'+k).textContent=nf(st[k])+NB+UNIT[k];update()});
+C.addEventListener('change',e=>{const t=e.target;if(t.tagName!=='SELECT')return;st[t.dataset.k]=+t.value;update()});
+C.addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b||b.disabled)return;const k=b.dataset.k;st[k]=k==='cb'||k==='ch'||k==='eq'?b.dataset.v:+b.dataset.v;
+if(k==='mode')renderCtrls();else if(k==='ch')renderLoad();else b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));update()})}
+$('tests').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=st.reg;Object.assign(st,DEF,{reg:r,UL:st.UL,ch:st.ch,eq:st.eq,view:'defaut'},REG[r].tests[+b.dataset.i][1]);if(r==='TNC'&&st.S<10)st.S=10;renderCtrls();update();
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;fig.scrollIntoView({behavior:rm?'auto':'smooth',block:'center'})});
+$('reset').addEventListener('click',()=>{if(PJ&&PJ.on){PJ.reload();return}const r=st.reg;Object.assign(st,DEF,{reg:r});if(r==='TNC')st.S=10;renderAll()});
+const ro=new ResizeObserver(()=>draw());ro.observe(fig);
+let base=null;const RG={'TN-S':'TNS','TN-C':'TNC','TT':'TT','IT':'IT'},GR={TNS:'TN-S',TNC:'TN-C',TT:'TT',IT:'IT'};
+const put=(L,v)=>{if(!L.includes(v)){L.push(v);L.sort((a,b)=>a-b)}return v};
+const PJ=BT.proj({label:'Départ à étudier',
+cols:[BT.depCol,['Protection',(s,k)=>BT.esc(BT.projFind(s,k).c.dev)],['L',(s,k)=>nf(BT.projFind(s,k).c.L,0)+' m'],['Id',(s,k)=>BT.fI(BT.projFind(s,k).c.Id)],['Lmax',(s,k)=>{const c=BT.projFind(s,k).c;return nf(c.Lmax,0)+' m '+BT.okMark(c.Id>=c.Im)}]],
+options:s=>BT.projDeps(s),def:(s,o)=>{let k=null,m=Infinity;o.forEach(x=>{const c=s.calc.deps[x.v];if(c&&c.Im&&c.Id/c.Im<m){m=c.Id/c.Im;k=x.v}});return k},
+backup:()=>JSON.stringify(st),restore:b=>{Object.assign(st,JSON.parse(b));renderAll()},
+load:(s,key)=>{const o=BT.projFind(s,key),c=o.c,d=o.d;if(!c)return;const rg=RG[s.opts.regime]||'TNS';st.reg=rg;st.view='defaut';st.UL=50;st.mode=1;
+st.In=put(INS,c.djm?(INS.find(v=>v>=c.In)||c.In):c.In);st.cb=c.djm?'D':'C';st.L=Math.max(5,Math.min(500,Math.round(c.L)));st.S=put(SECS,rg==='TNC'?Math.max(10,c.S):c.S);st.m=rg==='TNC'?1:(c.m||1);
+const ty=d&&d.kind==='rec'?d.type:'board',ph=d&&d.kind==='rec'?d.ph:'tri';st.ch=rg==='IT'?'tri':ph==='mono'?'mono':(ty==='moteur'||ty==='machine')?'tri':'trin';
+st.eq=ty==='resistif'?'chauffage':(ty==='moteur'||ty==='machine')?'moteur':'eclairage';const I=Math.round(c.Ib*10)/10;st.Ich=I;st.I2=I;st.I3=I;
+st.RA=Math.max(1,Math.min(1000,s.opts.ra||10));st.RB=10;st.ddr=c.ddr?c.ddr/1000:(rg==='TT'?0.3:0);st.ddrTN=rg==='TNS'&&c.ddr?c.ddr/1000:0;
+base={reg:st.reg,RA:st.RA,In:st.In,S:st.S};renderAll()},
+diff:(s,key)=>{if(!base)return[];const out=[],o=BT.projFind(s,key);
+if(st.reg!==base.reg)out.push({t:'opt',k:'regime',v:GR[st.reg],lab:'Régime de neutre de tout le projet : '+GR[base.reg]+' → '+GR[st.reg]+(st.reg==='TT'?' (l\'étude placera un différentiel IΔn ≤ 50 V / RA sur chaque départ)':'')});
+if(st.reg==='TT'&&st.RA!==base.RA)out.push({t:'opt',k:'ra',v:st.RA,lab:'Prise de terre des masses RA = '+nf(st.RA)+' Ω'});
+if(st.In!==base.In)out.push({t:'over',key,In:st.In,lab:'Calibre de '+(o.d?o.d.label:key)+' : '+base.In+' → '+st.In+' A (imposé)'});
+if(st.S!==base.S)out.push({t:'over',key,S:st.S,n:1,lab:'Section de '+(o.d?o.d.label:key)+' : '+nf(base.S)+' → '+nf(st.S)+' mm² (imposée)'});return out},
+info:(s,key)=>{const o=BT.projFind(s,key),c=o.c;if(!c)return '';return 'Dans le projet : régime '+s.opts.regime+', '+BT.esc(c.dev)+', câble '+BT.esc(c.cable)+' sur '+nf(c.L,0)+' m. Id en bout '+BT.fI(c.Id)+' pour '+(c.fuse?'Ia (fusibles '+c.fuse.ty+') ':'Im ')+(c.Im>0?BT.fI(c.Im):'—')+' (Lmax '+(c.Lmax!=null?nf(c.Lmax,0)+' m':'sans objet')+'). Ici, le défaut est simulé sur ce départ : change de régime avec les boutons TT / TN-S / TN-C / IT.'},
+note:'La courbe et la tension limite UL sont des simulations : elles ne sont pas reportées.'});
+renderAll();
+}
+</script>
+</body>
+</html>

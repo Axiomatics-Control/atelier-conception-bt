@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bilan de puissance</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+.bars{display:grid;gap:12px;padding:16px 14px}
+.bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+@media(max-width:560px){.bar{grid-template-columns:minmax(0,1fr) auto}.bar .tr{grid-column:1/-1;grid-row:2}}
+.bar b{font-weight:600}
+.bar small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+.tr{position:relative;height:22px;background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.tr i{position:absolute;left:0;top:0;bottom:0}
+.val{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;text-align:right}
+.arrow{color:var(--mute);font-size:13px;padding-left:2px}
+#rows input{min-height:40px;font-size:16px;padding:0 6px}
+#rows td{vertical-align:middle}
+#rows .n{min-width:10em}
+#rows .q{width:4.5em}#rows .p{width:5.5em}#rows .c{width:5em}#rows .k{width:5em}
+.del{min-width:40px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--sheet)}
+.add{margin-top:10px;min-height:44px;padding:0 14px;border:1px dashed var(--ink);border-radius:8px;background:transparent;font-weight:600}
+@media(max-width:600px){#rows td{padding:4px 0}#rows input{max-width:9em}#rows .n{max-width:none;min-width:0;width:100%}}
+</style>
+</head>
+<body data-tab="bilan">
+<header class="band"><div class="wrap">
+<h1>Bilan de puissance : de la puissance installée au transformateur</h1>
+<p class="lede">On ne choisit pas le transfo sur la somme des plaques signalétiques. On applique un taux d'utilisation (ku) à chaque récepteur, un coefficient de simultanéité (ks) à l'ensemble, on ajoute le réactif, puis une réserve.</p>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap main">
+<section class="sheet" aria-label="Du besoin installé à la puissance du transfo">
+<div class="cols" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+<div class="bars" id="bars"></div>
+<p class="cap" id="cap"></p>
+</section>
+<section class="res">
+<div class="verdict" id="verdict"></div>
+<div class="figs" id="figs"></div>
+<div class="box"><h3>Le calcul</h3><div class="calc" id="calc"></div></div>
+</section>
+</div></main>
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="tools"><h2 style="margin:0">Récepteurs</h2><button class="ghost" id="reset">Revenir à l'exemple</button></div>
+<p class="note" style="margin:0 0 10px">Exemple : un atelier de production. Modifie les valeurs ou ajoute tes propres récepteurs.</p>
+<div class="scroll"><table class="tbl stack" id="rows"></table></div>
+<button class="add" id="add">+ Ajouter un récepteur</button>
+<div class="ctrls" id="ctrls" style="margin-top:22px"></div>
+</div></section>
+<section class="band" style="padding-top:0">
+<div class="wrap learn">
+<div><h2>Ce qu'il faut retenir</h2><ul>
+<li>ku, le taux d'utilisation : une machine tourne rarement à sa pleine puissance (souvent 0,75 pour un moteur, 1 pour l'éclairage et le chauffage).</li>
+<li>ks, la simultanéité : tous les circuits ne fonctionnent pas en même temps. Plus il y a de circuits, plus ks baisse.</li>
+<li>On additionne séparément les puissances actives P et réactives Q, jamais les puissances apparentes S : S = √(P² + Q²).</li>
+<li>La réserve prévoit les extensions. Un transfo chargé autour de 70 à 80 % garde de la marge (repère courant).</li>
+<li>Le guide UTE C 15-105 écrit le courant d'emploi IB = Pn × a × b × c × d × e : a = 1 / (η cos φ) tient compte du rendement et du cos φ, b est l'utilisation (0,75 par défaut pour les moteurs, 1 pour l'éclairage et le chauffage), c la simultanéité, d l'extension (au moins 1,2 conseillé en industrie), e la conversion en ampères (1,44 A/kVA en triphasé 400 V, 4,35 A/kVA en monophasé 230 V).</li>
+<li>Sans données du constructeur, ce guide donne des valeurs moyennes pour les moteurs : rendement et cos φ voisins de 0,7 de 1 à 4 kW, 0,8 de 4 à 50 kW, 0,9 au-delà. Pour la simultanéité : 1 pour l'éclairage, le chauffage et la climatisation, 0,1 à 0,2 pour les prises de courant (plus en industrie).</li>
+</ul></div>
+<div><h2>À tester</h2><div class="tests" id="tests"></div></div>
+</div>
+<div class="wrap"><details><summary>Hypothèses</summary><ul>
+<li>Réseau 400 V triphasé : I = S / (√3 × 400 V).</li>
+<li>ks automatique selon le nombre de circuits, valeurs usuelles des tableaux de distribution (IEC 61439) : 2 à 3 circuits 0,9 ; 4 à 5 : 0,8 ; 6 à 9 : 0,7 ; 10 et plus : 0,6.</li>
+<li>Les ku proposés sont des ordres de grandeur : prends ceux de ton process quand tu les connais.</li>
+<li>Puissances normalisées des transfos HTA/BT : 100, 160, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500 kVA.</li>
+</ul></details>
+<nav class="nextnav" id="nextnav"></nav></div>
+</section>
+<script src="../shared.js"></script>
+<script>
+{
+const NB=BT.NB,nf=BT.nf,esc=BT.esc;
+const SAMPLE=[{n:'Éclairage LED atelier',q:1,p:6,c:0.95,k:1},{n:'Prises de courant',q:1,p:8,c:0.9,k:0.5},{n:'Machines-outils',q:4,p:7.5,c:0.8,k:0.75},{n:'Compresseur',q:1,p:15,c:0.85,k:0.75},{n:'Chauffage atelier',q:1,p:18,c:1,k:1},{n:'Bureaux : PC, climatisation',q:1,p:10,c:0.9,k:0.7}];
+const DEF={rows:SAMPLE,ks:'auto',res:20};
+const st=BT.state('bilan',DEF);
+const TR=[100,160,250,315,400,500,630,800,1000,1250,1600,2000,2500];
+const ksAuto=n=>n<=1?1:n<=3?0.9:n<=5?0.8:n<=9?0.7:0.6;
+function compute(){const rs=st.rows.map(r=>{const Pi=r.q*r.p,Pu=Pi*r.k,tg=Math.tan(Math.acos(Math.min(1,Math.max(0.1,r.c))));return{Pi,Pu,Qu:Pu*tg}});
+const Pi=rs.reduce((a,r)=>a+r.Pi,0),Pu=rs.reduce((a,r)=>a+r.Pu,0),Qu=rs.reduce((a,r)=>a+r.Qu,0),n=st.rows.length;
+const ks=st.ks==='auto'?ksAuto(n):+st.ks,P=ks*Pu,Q=ks*Qu,S=Math.hypot(P,Q),Sr=S*(1+st.res/100),cos=S>0?P/S:1,I=Sr*1000/(Math.sqrt(3)*400);
+const Sn=TR.find(v=>v>=Sr)||null;return{rs,Pi,Pu,Qu,n,ks,P,Q,S,Sr,cos,I,Sn,load:Sn?Sr/Sn:Infinity}}
+function rowsHTML(){return '<thead><tr><th>Récepteur</th><th>Nombre</th><th>P unitaire (kW)</th><th>cos φ</th><th>ku</th><th>P installée</th><th>P utilisée</th><th></th></tr></thead><tbody>'+st.rows.map((r,i)=>'<tr><td data-l="Récepteur"><input class="n" type="text" data-r="'+i+'" data-f="n" value="'+esc(r.n)+'" aria-label="Nom du récepteur"></td><td data-l="Nombre"><input class="q" type="number" min="0" step="1" data-r="'+i+'" data-f="q" value="'+r.q+'" aria-label="Nombre"></td><td data-l="P unitaire (kW)"><input class="p" type="number" min="0" step="0.1" data-r="'+i+'" data-f="p" value="'+r.p+'" aria-label="Puissance unitaire en kW"></td><td data-l="cos φ"><input class="c" type="number" min="0.1" max="1" step="0.01" data-r="'+i+'" data-f="c" value="'+r.c+'" aria-label="cos phi"></td><td data-l="ku"><input class="k" type="number" min="0" max="1" step="0.05" data-r="'+i+'" data-f="k" value="'+r.k+'" aria-label="ku"></td><td data-l="P installée" id="pi'+i+'"></td><td data-l="P utilisée" id="pu'+i+'"></td><td data-l=""><button class="del" data-del="'+i+'" aria-label="Supprimer '+esc(r.n)+'">✕</button></td></tr>').join('')+'</tbody>'}
+const rowsEl=document.getElementById('rows');
+function renderRows(){rowsEl.innerHTML=rowsHTML()}
+rowsEl.addEventListener('input',e=>{const t=e.target,i=+t.dataset.r,f=t.dataset.f;if(!f)return;if(f==='n')st.rows[i].n=t.value;else{const v=parseFloat(String(t.value).replace(',','.'));if(!isFinite(v))return;st.rows[i][f]=f==='c'?Math.min(1,Math.max(0.1,v)):f==='k'?Math.min(1,Math.max(0,v)):Math.max(0,v)}update()});
+rowsEl.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;st.rows.splice(+b.dataset.del,1);renderRows();update()});
+document.getElementById('add').addEventListener('click',()=>{st.rows.push({n:'Nouveau récepteur',q:1,p:5,c:0.85,k:0.75});renderRows();update();const ins=rowsEl.querySelectorAll('input.n');ins[ins.length-1].focus();ins[ins.length-1].select()});
+const ctr=document.getElementById('ctrls');
+function controls(){ctr.innerHTML=BT.seg('ks','Coefficient de simultanéité ks',[['auto','Auto'],[0.6,'0,6'],[0.7,'0,7'],[0.8,'0,8'],[0.9,'0,9'],[1,'1']],st.ks,'Auto : selon le nombre de circuits.')+BT.seg('res','Réserve pour extensions',[[0,'0 %'],[10,'10 %'],[20,'20 %'],[30,'30 %']],st.res)}
+BT.bind(ctr,st,()=>update());
+function bar(lab,sub,v,max,col,unit,extra){return '<div class="bar"><div><b>'+lab+'</b><small>'+sub+'</small></div><div class="tr"><i style="width:'+Math.min(100,v/max*100)+'%;background:'+col+'"></i>'+(extra||'')+'</div><div class="val">'+nf(v,1)+NB+unit+'</div></div>'}
+function update(){const R=compute();
+R.rs.forEach((r,i)=>{const a=document.getElementById('pi'+i),b=document.getElementById('pu'+i);if(a)a.textContent=nf(r.Pi,1)+NB+'kW';if(b)b.textContent=nf(r.Pu,1)+NB+'kW'});
+const max=Math.max(R.Pi,R.Sn||R.Sr,1);
+let h=bar('Puissance installée','somme des plaques',R.Pi,max,'var(--metal)','kW');
+h+=bar('Puissance utilisée','× ku, récepteur par récepteur',R.Pu,max,'color-mix(in srgb,var(--ld) 55%,var(--metal))','kW');
+h+=bar('Puissance simultanée P','× ks = '+nf(R.ks,2),R.P,max,'var(--ld)','kW');
+h+=bar('Puissance apparente S','√(P² + Q²), avec Q = '+nf(R.Q,1)+' kvar',R.S,max,'var(--ink)','kVA');
+h+=bar('Avec la réserve','+ '+st.res+' %',R.Sr,max,'var(--n)','kVA');
+if(R.Sn)h+=bar('Transformateur choisi','puissance normalisée',R.Sn,max,'transparent','kVA','<i style="width:'+(R.Sr/max*100)+'%;background:var(--n);opacity:.35"></i><i style="left:0;width:'+(R.Sn/max*100)+'%;border:2px solid var(--ink);border-radius:3px"></i>');
+const PB=pjBoard();if(PB&&PB.kind!=='tgbt'){h=h.split('<div class="bar">').filter((x,i,a)=>!(i===a.length-1&&x.includes('Transformateur choisi'))).join('<div class="bar">')}
+document.getElementById('bars').innerHTML=h;
+document.getElementById('cap').textContent='De '+nf(R.Pi,1)+' kW installés à '+nf(R.Sr,1)+' kVA à fournir : seulement '+nf(R.Sr/Math.max(R.Pi,1e-9)*100,0)+' % de la puissance installée.';
+const V=document.getElementById('verdict');
+if(!R.Sn){V.className='verdict danger';V.innerHTML='<h2>Au-delà de 2500 kVA</h2><p>Il faut plusieurs transformateurs, ou un raccordement HTA dédié.</p>'}
+else{const l=R.load;V.className='verdict '+(l>0.9?'warn':'ok');V.innerHTML='<h2>Transformateur de '+R.Sn+NB+'kVA</h2><p>Chargé à '+nf(l*100,0)+' % avec la réserve. '+(l>0.9?'Très peu de marge : envisage la taille au-dessus.':l<0.4?'Largement dimensionné : vérifie que la réserve est justifiée.':'Une marge confortable.')+'</p>'}
+document.getElementById('figs').innerHTML='<div><small>Puissance active P</small><span class="big">'+nf(R.P,1)+NB+'kW</span></div><div><small>Puissance réactive Q</small><span class="big">'+nf(R.Q,1)+NB+'kvar</span></div><div><small>Apparente avec réserve</small><span class="big">'+nf(R.Sr,1)+NB+'kVA</span></div><div><small>Courant sous 400 V</small><span class="big">'+BT.fI(R.I)+'</span></div>';
+document.getElementById('calc').innerHTML=['Σ P installée = '+nf(R.Pi,1)+' kW ; Σ P utilisée (× ku) = '+nf(R.Pu,1)+' kW','ks = '+nf(R.ks,2)+(st.ks==='auto'?' ('+R.n+' circuits)':'')+' → P = '+nf(R.ks,2)+' × '+nf(R.Pu,1)+' = '+nf(R.P,1)+' kW','Q = ks × Σ (P utilisée × tan φ) = '+nf(R.Q,1)+' kvar','S = √(P² + Q²) = '+nf(R.S,1)+' kVA, cos φ global = '+nf(R.cos,2),'Avec '+st.res+' % de réserve : '+nf(R.Sr,1)+' kVA','I = S / (√3 × 400) = '+BT.fI(R.I)].map(t=>'<div>'+t+'</div>').join('');
+if(PB&&PB.kind!=='tgbt'){V.className='verdict info';V.innerHTML='<h2>='+BT.esc(PB.code)+' demande '+nf(R.S,1)+NB+'kVA</h2><p>Soit '+BT.fI(R.S*1000/(Math.sqrt(3)*400))+' sous 400 V. C\'est ce que voit son départ au tableau amont'+(PB.parentCode?' (='+BT.esc(PB.parentCode)+' '+BT.esc(PB.parentTag||'')+')':'')+' ; le transformateur se choisit au TGBT.</p>'}
+BT.save('bilan',st);if(PJ)PJ.changed()}
+const TESTS=[['Prévoir une grosse extension : réserve 30 %',{res:30}],['Tout tourne en même temps : ks = 1',{ks:1}],['Atelier peu chargé : ks = 0,6',{ks:0.6}],['Revenir au ks automatique',{ks:'auto'}]];
+document.getElementById('tests').innerHTML=TESTS.map((t,i)=>'<button data-i="'+i+'">'+t[0]+'</button>').join('')+'<button data-go="reactif">Le cos φ global est bas ? Voir l\'onglet Énergie réactive →</button>';
+document.getElementById('tests').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){BT.go(b.dataset.go);return}Object.assign(st,TESTS[+b.dataset.i][1]);controls();update();document.querySelector('.sheet').scrollIntoView({behavior:'smooth',block:'start'})});
+document.getElementById('reset').addEventListener('click',()=>{if(PJ&&PJ.on){PJ.reload();return}st.rows=JSON.parse(JSON.stringify(SAMPLE));st.ks='auto';st.res=20;renderRows();controls();update()});
+const r3=v=>Math.round(v*1000)/1000,KN={tgbt:'Tableau général',td:'Tableaux divisionnaires',tt:'Tableaux terminaux',am:'Armoires machine'};let base=null;
+function pjBoard(){return PJ&&PJ.on?PJ.snap.boards.find(b=>b.id===PJ.sel):null}
+const PJ=BT.proj({label:'Tableau à étudier',fiche:false,allLabel:'Tous les tableaux du projet',cols:[['Tableau',(s,k)=>{const b=s.boards.find(x=>x.id===k);return '='+BT.esc(b.code)+' '+BT.esc(b.name)}],['Départs',(s,k)=>s.calc.boards[k].n],['ΣP utilisée',(s,k)=>nf(s.calc.boards[k].Pu,1)+' kW'],['ks',(s,k)=>nf(s.calc.boards[k].ks,2)],['S demandée',(s,k)=>nf(s.calc.boards[k].S,1)+' kVA'],['I',(s,k)=>BT.fI(s.calc.boards[k].I)]],
+options:s=>s.boards.map(b=>({v:b.id,label:'='+b.code+' '+b.name+' · '+b.deps.filter(d=>d.kind!=='spare').length+' départs',group:KN[b.kind]||''})),
+def:s=>(s.boards.find(b=>b.kind==='tgbt')||{}).id,
+backup:()=>JSON.stringify({rows:st.rows,ks:st.ks,res:st.res}),
+restore:b=>{Object.assign(st,JSON.parse(b));renderRows();controls();update()},
+load:(s,id)=>{const b=s.boards.find(x=>x.id===id),C=s.calc;st.rows=b.deps.filter(d=>d.kind!=='spare').map(d=>{if(d.kind==='rec'){const m=d.m;return{n:d.label+' · '+d.name,q:1,p:r3(m.P/(m.eta||1)),c:m.cos,k:m.ku==null?1:m.ku,ref:'m:'+m.id,eta:m.eta||1}}const cb=C.boards[d.ref]||{P:0,cos:1};return{n:'='+d.label+' '+d.name+' (puissance demandée)',q:1,p:r3(cb.P),c:r3(cb.cos),k:1,ref:'b:'+d.ref}});
+st.ks=b.ks==null||b.ks==='auto'?'auto':+b.ks;st.res=b.kind==='tgbt'?s.opts.res:0;base=JSON.stringify({rows:st.rows,ks:st.ks,res:st.res});renderRows();controls();update()},
+diff:(s,id)=>{if(!base)return[];const B=JSON.parse(base),b=s.boards.find(x=>x.id===id);if(!b)return[];const out=[];const f=v=>v==='auto'?'auto':nf(+v,2);
+if(String(st.ks)!==String(B.ks))out.push({t:'ks',board:id,ks:st.ks,lab:'ks de ='+b.code+' : '+f(B.ks)+' → '+f(st.ks)});
+if(b.kind==='tgbt'&&+st.res!==+B.res)out.push({t:'opt',k:'res',v:+st.res,lab:'Réserve pour extensions : '+B.res+' % → '+st.res+' %'});
+st.rows.forEach(r=>{if(!r.ref||r.ref[0]!=='m')return;const o=B.rows.find(x=>x.ref===r.ref);if(!o)return;const ch={},t=[];if(Math.abs(r.p-o.p)>1e-6){ch.P=r3(r.p*(r.eta||1));t.push('P '+nf(ch.P,2)+' kW')}if(Math.abs(r.c-o.c)>1e-6){ch.cos=r.c;t.push('cos φ '+nf(r.c,2))}if(Math.abs(r.k-o.k)>1e-6){ch.ku=r.k;t.push('ku '+nf(r.k,2))}if(t.length)out.push(Object.assign({t:'mach',id:r.ref.slice(2),lab:r.ref.slice(2)+' : '+t.join(', ')},ch))});return out},
+info:(s,id)=>{const b=s.boards.find(x=>x.id===id),r=s.calc.boards[id];if(!b||!r)return '';return 'Dans le projet : S demandée '+nf(r.S,1)+NB+'kVA (ks '+nf(r.ks,2)+'), I '+BT.fI(r.I)+(b.kind==='tgbt'?' ; transformateur '+s.calc.tr.Sn+NB+'kVA avec '+s.opts.res+' % de réserve.':' ; les lignes « puissance demandée » sont les tableaux alimentés par ='+BT.esc(b.code)+'.')},
+focus:id=>'b:'+id,note:'Les récepteurs ajoutés ou supprimés ici ne sont pas reportés.'});
+renderRows();controls();update();
+}
+</script>
+</body>
+</html>

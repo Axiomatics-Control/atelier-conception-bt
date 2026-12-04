@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le disjoncteur</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+.pics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);border-bottom:1px solid var(--line)}
+@media(max-width:700px){.pics{grid-template-columns:minmax(0,1fr)}}
+.pics>div+div{border-left:1px solid var(--line)}
+@media(max-width:700px){.pics>div+div{border-left:0;border-top:1px solid var(--line)}}
+.pics h3{font-size:15px;margin:8px 12px 0;color:var(--mute)}
+.fig{height:320px}
+.play{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 12px}
+.play button{min-height:44px;padding:0 18px;border:1px solid var(--ink);border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}
+.play p{margin:0;font-size:14px;flex:1 1 14em}
+.curves{width:100%;border-collapse:collapse;font-size:15px}
+.curves td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.curves td:first-child{font-weight:700;font-family:"Barlow Semi Condensed",Barlow,sans-serif;font-size:20px;width:2.2em}
+.curves td:nth-child(2){white-space:nowrap;padding-right:12px;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body data-tab="disjoncteur">
+<header class="band"><div class="wrap">
+<h1>Le disjoncteur : thermique pour les surcharges, magnétique pour les courts-circuits</h1>
+<p class="lede">Fais passer un courant plus ou moins fort dans un disjoncteur modulaire, puis lance la simulation : tu vois quel organe réagit, en combien de temps, et où se place ce courant sur la courbe de déclenchement.</p>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap main">
+<div style="display:grid;gap:16px"><section class="sheet" aria-label="Disjoncteur et courbe de déclenchement">
+<div class="pics">
+<div><h3>Dans le disjoncteur</h3><svg class="ill" id="ins" viewBox="0 0 360 300" role="img" aria-label="Vue intérieure d'un disjoncteur"></svg></div>
+<div><h3>Courbe de déclenchement</h3><div class="fig" id="fig"><svg id="svg" role="img" aria-label="Courbe temps-courant"></svg></div></div>
+</div>
+<div class="play"><button id="run">▶ Simuler</button><p id="pmsg"></p></div>
+</section>
+<div class="box"><h3>Choisir la courbe</h3><table class="curves"><tbody>
+<tr><td>B</td><td>3 à 5 In</td><td>Grandes longueurs de câble, groupes électrogènes : là où le courant de court-circuit est faible.</td></tr>
+<tr><td>C</td><td>5 à 10 In</td><td>Usage général : prises, éclairage, petits moteurs.</td></tr>
+<tr><td>D</td><td>10 à 20 In</td><td>Forts courants d'appel : moteurs, transformateurs BT/BT, grosses alimentations.</td></tr>
+</tbody></table></div>
+</div>
+<section class="res">
+<div class="verdict" id="verdict"></div>
+<div class="figs" id="figs"></div>
+<div class="box"><h3>Le calcul</h3><div class="calc" id="calc"></div></div>
+
+</section>
+</div></main>
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="tools"><h2 style="margin:0">Paramètres</h2><button class="ghost" id="reset">Réinitialiser</button></div>
+<div class="ctrls" id="ctrls"></div>
+</div></section>
+<section class="band" style="padding-top:0">
+<div class="wrap learn">
+<div><h2>Ce qu'il faut retenir</h2><ul>
+<li>Deux organes, deux rôles : le bilame (thermique) chauffe avec le courant et coupe les surcharges avec un retard d'autant plus court que la surcharge est forte ; la bobine (magnétique) coupe instantanément les courts-circuits.</li>
+<li>Sous 1,13 In, il ne doit pas déclencher ; à 1,45 In, il doit déclencher en moins d'une heure. Entre les deux, c'est la tolérance.</li>
+<li>Le seuil magnétique est une bande (3 à 5 In en courbe B). Pour garantir une coupure instantanée, on prend toujours la valeur haute.</li>
+<li>Le courant d'appel d'un moteur peut faire déclencher une courbe B ou C au démarrage : c'est à ça que sert la courbe D.</li>
+<li>Disjoncteurs industriels (NF EN 60947-2) : le seuil instantané peut être jusqu'à 20 % au-dessus du réglage. Pour vérifier un courant de défaut, on compare donc à 1,2 × Im (UTE C 15-500).</li>
+</ul></div>
+<div><h2>À tester</h2><div class="tests" id="tests"></div></div>
+</div>
+<div class="wrap"><details><summary>Hypothèses</summary><ul>
+<li>Disjoncteur modulaire selon IEC 60898-1 : pas de déclenchement à 1,13 In pendant 1 h, déclenchement en moins d'1 h à 1,45 In, entre 1 et 60 s à 2,55 In (In ≤ 32 A).</li>
+<li>Les courbes thermiques sont des courbes types tracées à partir de ces points : la vraie courbe d'un appareil est donnée par son constructeur.</li>
+<li>Bandes magnétiques : B 3 à 5 In, C 5 à 10 In, D 10 à 20 In ; coupure en moins de 10 ms au-dessus de la valeur haute.</li>
+<li>Le pouvoir de coupure (Icn 6 ou 10 kA en modulaire) se vérifie dans l'onglet Court-circuit. Les disjoncteurs industriels à déclencheur électronique (IEC 60947-2) sont dans l'onglet Sélectivité.</li>
+</ul></details>
+<nav class="nextnav" id="nextnav"></nav></div>
+</section>
+<script src="../shared.js"></script>
+<script>
+{
+const NB=BT.NB,nf=BT.nf,fI=BT.fI,fT=BT.fT;
+const DEF={In:16,cb:'C',x:1.5};
+const st=BT.state('disj',DEF);
+const INS=[1,2,3,6,10,13,16,20,25,32,40,50,63,80,100,125];
+const TESTS=[['Fonctionnement normal : 0,8 In',{x:0.8}],['Surcharge légère : 1,3 In',{x:1.3}],['Surcharge franche : 2 In',{x:2}],['Forte surcharge : 4 In',{x:4}],['Démarrage d\'un moteur : appel de 8 In',{x:8}],['Court-circuit : 40 In',{x:40}]];
+let R,anim=null,vis={h:0,p:0,o:0,arc:0,trip:false};
+function outcome(){const b=BT.modBand(st.In,st.cb),x=st.x,I=x*st.In,lo=b.lo(I),hi=b.hi(I),m=BT.MAG[st.cb];
+let k;if(x>=m[1])k='mag';else if(x>=m[0])k='magzone';else if(x>1.40)k='thermal';else if(x>1.15)k='maybe';else k='none';
+return{k,I,x,lo,hi,m}}
+function verdict(o){const c=st.cb,m=o.m;
+if(o.k==='none')return['ok','Aucun déclenchement','À '+nf(o.x)+' In, le bilame tiédit mais n\'atteint jamais son seuil : le disjoncteur laisse passer ce courant indéfiniment.'];
+if(o.k==='maybe')return['warn','Zone de tolérance','Entre 1,13 et 1,45 In, le déclenchement n\'est pas garanti : il peut couper au bout de '+fT(o.lo)+' ou rester fermé plus d\'une heure.'];
+if(o.k==='thermal')return['ok','Déclenchement thermique','Le bilame chauffe, se courbe et pousse la barre de déclenchement : coupure entre '+fT(o.lo)+' et '+fT(o.hi)+'.'];
+if(o.k==='magzone')return['warn','Zone d\'incertitude du magnétique','Entre '+m[0]+' et '+m[1]+' In, la bobine peut déclencher instantanément, ou pas : dans ce cas le thermique coupe en '+fT(BT.modBand(st.In,c).hi(o.I))+' au plus.'];
+return['danger','Déclenchement magnétique','Au-dessus de '+m[1]+' In, la bobine attire son noyau et ouvre les contacts en moins de 10 ms. L\'arc est soufflé dans la chambre de coupure.']}
+/* ---------- vue intérieure ---------- */
+const ins=document.getElementById('ins');
+const L=(a,b,c,d,col,w,ex)=>'<line x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+d+'" stroke="'+col+'" stroke-width="'+(w||2)+'"'+(ex||'')+'/>';
+const T=(x,y,t,a,sty)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+(a||'start')+'" dominant-baseline="middle"'+(sty?' style="'+sty+'"':'')+'>'+t+'</text>';
+function drawIns(){const v=vis,P=[195,110],R0=63,a0=-135.6,a1=-160,ang=(a0+(a1-a0)*v.o)*Math.PI/180,tip=[P[0]+R0*Math.cos(ang),P[1]+R0*Math.sin(ang)];
+const live=v.o<0.05,w=Math.max(2,Math.min(7,2+1.6*Math.log10(Math.max(R?R.x:1,0.2)*4)));
+let s='<rect x="30" y="10" width="220" height="282" rx="12" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>';
+s+='<rect x="130" y="14" width="40" height="16" rx="2" fill="var(--metal)" stroke="var(--ink)"/><rect x="130" y="272" width="40" height="16" rx="2" fill="var(--metal)" stroke="var(--ink)"/>';
+for(let i=0;i<7;i++)s+='<rect x="48" y="'+(56+i*8)+'" width="56" height="4" fill="var(--metal)" stroke="var(--ink)" stroke-width=".8"/>';
+s+=T(40,36,'chambre','start','font-size:12px')+T(40,48,'de coupure','start','font-size:12px');
+const cond='var(--cu)';
+s+=L(150,30,150,58,cond,4)+'<rect x="141" y="58" width="18" height="6" fill="var(--cu)" stroke="var(--ink)" stroke-width=".8"/>';
+s+=L(P[0],P[1],tip[0],tip[1],cond,5)+'<circle cx="'+P[0]+'" cy="'+P[1]+'" r="4" fill="var(--ink)"/>';
+s+='<path d="M'+P[0]+','+P[1]+' C215,118 175,122 195,130" fill="none" stroke="'+cond+'" stroke-width="3"/>';
+s+='<rect x="177" y="130" width="36" height="48" rx="3" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.5"/>';
+for(let i=0;i<6;i++)s+=L(177,134+i*8,213,138+i*8,cond,2);
+const py=150-16*v.p;s+='<rect x="189" y="'+py+'" width="12" height="26" rx="2" fill="var(--metal)" stroke="var(--ink)"/>';
+s+=L(195,178,195,196,cond,3);
+const hc='color-mix(in srgb,var(--fault) '+Math.round(v.h*100)+'%,var(--metal))',tx=195-26*v.h;
+s+='<path d="M195,196 Q195,232 '+tx+',252" fill="none" stroke="'+hc+'" stroke-width="7" stroke-linecap="round"/><path d="M195,196 Q195,232 '+tx+',252" fill="none" stroke="var(--ink)" stroke-width="1" stroke-opacity=".5"/>';
+const bx=v.trip?144:150;s+=L(bx,262,bx+22,262,'var(--ink)',3)+L(bx,262,bx,232,'var(--ink)',1.2,' stroke-dasharray="3 3"');
+s+='<path d="M'+tx+',252 C'+(tx-4)+',268 155,262 150,272" fill="none" stroke="'+cond+'" stroke-width="3"/>';
+const hy=v.trip?62:18;s+=L(232,40,232,hy,'var(--ink)',5)+'<circle cx="232" cy="40" r="5" fill="var(--ink)"/>';
+if(live&&R&&R.x>0)s+='<polyline class="flow" points="150,22 150,64 '+P[0]+','+P[1]+' 195,130 195,178 195,196 195,230 '+tx+',252 150,272 150,288" fill="none" stroke="var(--fault)" stroke-opacity=".75" stroke-width="'+w+'" stroke-linejoin="round"/>';
+if(v.arc>0){const ax=150-(150-76)*Math.min(1,v.arc*1.3),pts=[];for(let i=0;i<=8;i++){const t=i/8;pts.push([(150+(tip[0]-150)*t)*(1-v.arc*.6)+ax*v.arc*.6+(i%2?6:-6)*(1-t*.5),64+(tip[1]-64)*t])}
+s+='<polyline points="'+pts.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="var(--spark)" stroke-width="4" stroke-linejoin="round"/><polyline points="'+pts.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="var(--fault)" stroke-width="1.5"/>'}
+const lab=(y,ty,t1,t2,x)=>{let o=L(x,y,256,ty,'var(--mute)',1,' stroke-dasharray="2 3"')+T(260,ty-(t2?7:0),t1,'start','font-size:12px');if(t2)o+=T(260,ty+7,t2,'start','font-size:12px');return o};
+s+=lab(22,22,'borne','d\'arrivée',170)+lab(62,64,'contacts','',158)+lab(150,132,'déclencheur','magnétique',213)+lab(220,212,'déclencheur','thermique',198)+lab(262,262,'barre de','déclenchement',172)+lab(40,90,'manette',v.trip?'(déclenchée)':'',236);
+ins.innerHTML=s}
+/* ---------- courbe ---------- */
+const svg=document.getElementById('svg'),fig=document.getElementById('fig');
+function drawChart(W,H){const In=st.In,o={x0:0.5*In,x1:100*In,y0:0.005,y1:7200,xf:v=>BT.nf(v)+' A'};
+const c=BT.tcChart(W,H,o);let s=c.s;
+['B','C','D'].forEach(k=>{if(k===st.cb)return;const m=BT.MAG[k];s+='<line x1="'+c.lx(m[1]*In)+'" y1="'+c.ly(0.02)+'" x2="'+c.lx(m[1]*In)+'" y2="'+c.ly(0.005)+'" stroke="var(--mute)" stroke-dasharray="2 3"/><text x="'+(c.lx(m[1]*In)+3)+'" y="'+(c.ly(0.005)-6)+'" style="fill:var(--mute);font-size:12px">'+k+'</text>'});
+s+=c.band(BT.modBand(In,st.cb),'var(--n)',.18);
+[[1.13,'1,13 In'],[1.45,'1,45 In']].forEach(q=>{const x=c.lx(q[0]*In);s+='<line x1="'+x+'" y1="'+c.m.t+'" x2="'+x+'" y2="'+(H-c.m.b)+'" stroke="var(--mute)" stroke-dasharray="1 3"/>'});
+s+='<text x="'+(c.lx(2.6*In))+'" y="'+(c.m.t+14)+'" style="font-size:12px;fill:var(--mute)">zone thermique</text>';
+const mx=c.lx(BT.MAG[st.cb][0]*In);s+='<text x="'+(mx+4)+'" y="'+(c.ly(0.06))+'" style="font-size:12px;fill:var(--mute)">zone magnétique</text>';
+const I=R.I,xx=c.lx(Math.min(Math.max(I,o.x0),o.x1)),col=R.k==='mag'?'var(--fault)':R.k==='none'?'var(--ok)':'var(--warn)';
+s+='<line x1="'+xx+'" y1="'+c.m.t+'" x2="'+xx+'" y2="'+(H-c.m.b)+'" stroke="'+col+'" stroke-width="2.5"/>';
+const lbl='I = '+fI(I),right=xx<W*.62;s+='<text x="'+(right?xx+6:xx-6)+'" y="'+(H-c.m.b-10)+'" text-anchor="'+(right?'start':'end')+'" style="fill:'+col+';font-weight:600;paint-order:stroke;stroke:var(--sheet);stroke-width:4px">'+lbl+'</text>';
+if(isFinite(R.lo)&&R.lo<o.y1){s+='<circle cx="'+xx+'" cy="'+c.ly(R.lo)+'" r="4" fill="'+col+'"/>';if(isFinite(R.hi))s+='<circle cx="'+xx+'" cy="'+c.ly(R.hi)+'" r="4" fill="'+col+'"/>'}
+svg.innerHTML=s}
+const redraw=BT.onSize(fig,drawChart);
+/* ---------- animation ---------- */
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rest(){const x=st.x;vis={h:Math.min(.85,.55*(x/1.4)**2),p:0,o:0,arc:0,trip:false};drawIns()}
+function run(){cancelAnimationFrame(anim);const o=R,k=o.k;const hEnd=k==='none'?Math.min(.75,.55*(o.x/1.4)**2):k==='maybe'?.95:1;
+const dur=k==='mag'||k==='magzone'?1.6:3.6,t0=performance.now();vis={h:0,p:0,o:0,arc:0,trip:false};
+const msg=document.getElementById('pmsg');
+const step=now=>{const t=(rm?dur*1000:now-t0)/1000;
+if(k==='mag'||k==='magzone'){vis.h=Math.min(.2,t*.3);vis.p=Math.min(1,Math.max(0,(t-.15)/.12));const tr=t>.3;vis.o=tr?Math.min(1,(t-.3)/.15):0;vis.trip=tr;vis.arc=tr&&t<1.1?Math.min(1,(t-.3)/.5):0;msg.textContent=tr?'Le noyau a frappé le mécanisme : contacts ouverts en moins de 10 ms (temps réel). L\'arc file dans la chambre de coupure et s\'éteint.':'Le courant traverse la bobine…'}
+else{const th=Math.min(1,t/2.6);vis.h=hEnd*th;vis.p=0;const tr=(k==='thermal')&&t>2.7;vis.trip=tr;vis.o=tr?Math.min(1,(t-2.7)/.2):0;vis.arc=tr&&t<3.2?.4:0;
+msg.textContent=k==='thermal'?(tr?'Le bilame courbé a poussé la barre : coupure. En réalité, cela prend entre '+fT(o.lo)+' et '+fT(o.hi)+'.':'Le bilame chauffe et se courbe (temps accéléré)…'):k==='maybe'?'Le bilame arrive tout près du seuil : déclenchement possible, mais non garanti.':'Le bilame tiédit puis se stabilise : rien ne se passe.'}
+drawIns();if(t<dur)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+document.getElementById('run').addEventListener('click',run);
+/* ---------- rendu ---------- */
+const ctr=document.getElementById('ctrls');
+const fmt={x:v=>nf(v)+' × In = '+fI(v*st.In)};
+function controls(){ctr.innerHTML=BT.sel('In','Calibre In',INS,st.In,v=>v+NB+'A')+BT.seg('cb','Courbe',[['B','B · 3–5 In'],['C','C · 5–10 In'],['D','D · 10–20 In']],st.cb)+BT.rng('x','Courant qui traverse',0.5,100,0.1,st.x,fmt.x,'Échelle logarithmique : de 0,5 In à 100 In.',true)}
+function update(){R=outcome();const v=verdict(R),m=R.m;
+const V=document.getElementById('verdict');V.className='verdict '+v[0];V.innerHTML='<h2>'+v[1]+'</h2><p>'+v[2]+'</p>';
+const tt=R.k==='none'?'aucun':R.k==='maybe'?fT(R.lo)+' ou jamais':R.k==='thermal'?fT(R.lo)+' à '+fT(R.hi):R.k==='magzone'?'10 ms à '+fT(R.hi):'< 10 ms';
+document.getElementById('figs').innerHTML='<div><small>Courant</small><span class="big">'+fI(R.I)+'</span></div><div><small>Rapport I / In</small><span class="big">'+nf(R.x)+'</span></div><div><small>Temps de déclenchement</small><span class="big" style="font-size:22px;white-space:normal">'+tt+'</span></div><div><small>Seuil magnétique (courbe '+st.cb+')</small><span class="big" style="font-size:22px">'+nf(m[0]*st.In,0)+' à '+nf(m[1]*st.In,0)+NB+'A</span></div>';
+document.getElementById('calc').innerHTML=['I = '+nf(R.x)+' × In = '+nf(R.x)+' × '+st.In+' = '+fI(R.I),'Thermique : pas de coupure sous 1,13 In = '+fI(1.13*st.In)+', coupure en moins d\'1 h à 1,45 In = '+fI(1.45*st.In),'Magnétique courbe '+st.cb+' : entre '+m[0]+' In = '+fI(m[0]*st.In)+' et '+m[1]+' In = '+fI(m[1]*st.In),'Temps lu sur la bande : '+(isFinite(R.lo)?fT(R.lo):'jamais')+' (plus rapide) à '+(isFinite(R.hi)?fT(R.hi):'jamais')+' (plus lent)'].map(t=>'<div>'+t+'</div>').join('');
+document.getElementById('pmsg').textContent='Clique sur Simuler pour voir le disjoncteur réagir à ce courant.';
+cancelAnimationFrame(anim);rest();redraw();BT.save('disj',st);if(PJ)PJ.changed()}
+BT.bind(ctr,st,k=>{if(k==='In'){controls()}update()},fmt);
+let TS=TESTS;function renderTests(){TS=PJ&&PJ.on?pjTests():TESTS;document.getElementById('tests').innerHTML=TS.map((t,i)=>'<button data-i="'+i+'">'+t[0]+'</button>').join('')}
+document.getElementById('tests').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Object.assign(st,TS[+b.dataset.i][1]);controls();update();run();document.querySelector('.sheet').scrollIntoView({behavior:rm?'auto':'smooth',block:'start'})});
+document.getElementById('reset').addEventListener('click',()=>{if(PJ&&PJ.on){PJ.reload();return}Object.assign(st,DEF);controls();update()});
+let base=null;const cl=v=>Math.min(100,Math.max(0.5,v));
+function pjDep(){if(!PJ||!PJ.on)return null;const s=PJ.snap;return{c:s.calc.deps[PJ.sel],d:s.boards.flatMap(b=>b.deps).find(x=>x.key===PJ.sel)}}
+function pjTests(){const o=pjDep();if(!o||!o.c)return TESTS;const c=o.c,In=st.In,t=[['Courant d\'emploi du départ : Ib = '+fI(c.Ib),{x:cl(c.Ib/In)}]];
+if(o.d&&o.d.type==='moteur'){const k=o.d.dem==='yd'?2.3:o.d.dem==='variateur'?1.2:7;t.push(['Démarrage '+(o.d.dem==='yd'?'étoile-triangle':o.d.dem==='variateur'?'sur variateur':'direct')+' : ≈ '+nf(k)+' × Ib = '+fI(k*c.Ib),{x:cl(k*c.Ib/In)}])}
+t.push(['Surcharge de 50 % du départ : 1,5 × Ib',{x:cl(1.5*c.Ib/In)}]);
+t.push(['Défaut en bout de ligne : Id = '+fI(c.Id),{x:cl(c.Id/In)}]);t.push(['Court-circuit juste après le disjoncteur : Icc = '+nf(c.Ik,1)+' kA',{x:cl(c.Ik*1000/In)}]);return t}
+const PJ=BT.proj({label:'Départ à étudier',cols:[BT.depCol,['Ib',(s,k)=>fI(BT.projFind(s,k).c.Ib)],['Protection',(s,k)=>BT.esc(BT.projFind(s,k).c.dev)],['Icc → PdC',(s,k)=>{const c=BT.projFind(s,k).c;return nf(c.Ik,1)+' → '+c.pdc+' kA'}],['Id / Im',(s,k)=>{const c=BT.projFind(s,k).c;return fI(c.Id)+' / '+fI(c.Im)+' '+BT.okMark(c.Id>=c.Im)}]],
+options:s=>BT.projDeps(s,{filter:(d,c)=>c.In<=125}),none:'Aucun départ de 125 A ou moins dans ce projet.',
+backup:()=>JSON.stringify({In:st.In,cb:st.cb,x:st.x}),
+restore:b=>{Object.assign(st,JSON.parse(b));controls();update();renderTests()},
+load:(s,key)=>{const c=s.calc.deps[key];st.In=c.djm?(INS.find(v=>v>=c.In)||125):(INS.includes(c.In)?c.In:(INS.find(v=>v>=c.In)||125));st.cb=c.djm?'D':'C';st.x=cl(c.Ib/st.In);base={In:st.In,cb:st.cb};controls();update();renderTests()},
+diff:(s,key)=>{if(!base)return[];const out=[],d=s.boards.flatMap(b=>b.deps).find(x=>x.key===key);if(st.In!==base.In)out.push({t:'over',key,In:st.In,lab:'Calibre de '+(d?d.label+' ('+d.tag+')':key)+' : '+base.In+' → '+st.In+' A (imposé)'});return out},
+info:(s,key)=>{const c=s.calc.deps[key];if(!c)return '';return 'Dans le projet : '+BT.esc(c.dev)+', Ib '+fI(c.Ib)+', Icc au tableau '+nf(c.Ik,1)+NB+'kA (pouvoir de coupure '+c.pdc+NB+'kA), Id en bout de ligne '+fI(c.Id)+'.'+(c.djm?' Disjoncteur moteur : la courbe D est la plus proche de son magnétique (≈ 13 Ir).':'')+' Les boutons « À tester » reprennent les courants de ce départ.'},
+note:'La courbe n\'est pas reportée : le projet utilise la courbe C (disjoncteur moteur pour les moteurs).'});
+renderTests();controls();update();
+}
+</script>
+</body>
+</html>

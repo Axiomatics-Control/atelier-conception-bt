@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Éclairage de sécurité</title>
+<link rel="stylesheet" href="../shared.css">
+<style>.fig svg{width:100%;height:auto;display:block}.fig text{font:500 13px Barlow,system-ui,sans-serif;fill:var(--ink)}.fig .mu{fill:var(--mute);font-size:12px}</style>
+</head>
+<body data-tab="securite">
+<header class="band"><div class="wrap">
+<h1>Éclairage de sécurité : lieux de travail et ERP</h1>
+<p class="lede">Quand l'éclairage normal disparaît, l'éclairage de sécurité doit permettre d'évacuer : balisage des cheminements et des sorties (évacuation), et lumière diffuse dans les grands locaux occupés (ambiance ou anti-panique). Lieux de travail (ERT) : arrêté du 14 décembre 2011. Établissements recevant du public (ERP) : règlement de sécurité (arrêté du 19 novembre 2001 pour l'éclairage).</p>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap main">
+<section class="sheet" aria-label="Plan du local"><div class="fig" id="fig"></div><div class="legend"><span><i style="background:#2e9e44"></i>bloc d'évacuation (balisage)</span><span><i style="background:#f2c500"></i>bloc d'ambiance</span></div></section>
+<section class="res"><div class="verdict" id="verdict"></div><div class="figs" id="figs"></div><div class="box"><h3>Le calcul</h3><div class="calc" id="calc"></div></div></section>
+</div></main>
+<section class="band" style="padding-top:0"><div class="wrap"><div class="tools"><h2 style="margin:0">Paramètres du local</h2></div><div class="ctrls" id="ctrls"></div></div></section>
+<section class="band" style="padding-top:0"><div class="wrap learn">
+<div><h2>Ce qu'il faut retenir</h2><ul>
+<li>Évacuation : un foyer lumineux au moins tous les 15 m dans les dégagements, à chaque sortie et issue de secours, à chaque changement de direction et devant les obstacles. Un dégagement de plus de 15 m équipé de blocs autonomes en reçoit au moins deux.</li>
+<li>Ambiance (anti-panique) : obligatoire dans un local où l'effectif atteint 100 personnes avec plus d'une personne pour 10 m². Au moins 5 lumens par m² pendant la durée assignée, répartis uniformément : l'écart entre deux foyers ne dépasse pas 4 fois leur hauteur.</li>
+<li>Blocs autonomes (BAES) : 45 lumens pendant 1 heure pour l'évacuation, sur un circuit dérivé en aval de la protection de l'éclairage normal du local, pour s'allumer quand cet éclairage disparaît.</li>
+<li>Vérifications périodiques et registre de sécurité : essais de fonctionnement et d'autonomie, lampes de rechange disponibles.</li>
+</ul></div>
+<div><h2>Attention</h2><ul>
+<li>ERP : ambiance dès 100 personnes (50 en sous-sol), au moins 2 foyers par local ; évacuation dans les salles de plus de 50 personnes ou de plus de 300 m² (100 m² en sous-sol) ; source centralisée obligatoire pour les salles de spectacle, centres commerciaux, salles de danse et foires d'exposition de plus de 700 personnes ; locaux à sommeil : blocs complétés par des BAEH (8 lm, 5 h) ou source centralisée de 6 h.</li>
+<li>Chaque type d'ERP (U, J, M, L…) peut ajouter ses propres dispositions : vérifie les articles particuliers de ton type d'établissement.</li>
+<li>La méthode est simplifiée (local rectangulaire, dégagements en ligne droite) : sur un vrai bâtiment, on implante sur le plan, sortie par sortie.</li>
+</ul></div></div>
+<div class="wrap"><nav class="nextnav" id="nextnav"></nav></div></section>
+<script src="../shared.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),nf=BT.nf;
+const st=BT.state('secu',{L:40,l:25,h:4,eff:120,Ld:40,sorties:2,dir:2,flux:400,cadre:'ert',niv:'rdc',som:0,typ:'autre'});
+function calc(){const S=st.L*st.l,dens=st.eff/S,erp=st.cadre==='erp',ss=st.niv==='ss',amb=erp?st.eff>=(ss?50:100):st.eff>=100&&dens>1/10,evReq=erp?(st.eff>50||S>(ss?100:300)):!(st.eff<20&&!ss&&st.Ld<30),lsc=erp&&st.typ==='public'&&st.eff>700,lm=5*S,nF=Math.ceil(lm/st.flux),pas=4*st.h,nx=Math.max(1,Math.ceil(st.L/pas)),ny=Math.max(1,Math.ceil(st.l/pas)),nG=nx*ny,nA=amb?Math.max(nF,nG,erp?2:1):0;
+const nE=Math.max(st.Ld>15?2:1,Math.ceil(st.Ld/15)+1)+st.sorties+st.dir;return{S,dens,amb,lm,nF,pas,nx,ny,nG,nA,nE,erp,ss,evReq,lsc}}
+function draw(R){const W=640,H=Math.round(W*Math.min(0.8,Math.max(0.35,st.l/st.L)))+60,m=30,sx=(W-2*m)/st.L,sy=(H-60-m)/st.l;let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Implantation des blocs dans le local">';
+s+='<rect x="'+m+'" y="'+m+'" width="'+(W-2*m)+'" height="'+(H-60-m)+'" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>';
+s+='<text x="'+m+'" y="'+(m-8)+'" class="mu">'+nf(st.L)+' m × '+nf(st.l)+' m, '+st.eff+' personnes</text>';
+if(R.amb){const nx=Math.max(R.nx,Math.ceil(Math.sqrt(R.nA*st.L/st.l))),ny=Math.ceil(R.nA/nx);for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){if(i*ny+j>=R.nA)break;const x=m+(i+0.5)*(W-2*m)/nx,y=m+(j+0.5)*(H-60-m)/ny;s+='<circle cx="'+x+'" cy="'+y+'" r="7" fill="#f2c500" stroke="#8a6b10"/>'}}
+const yd=H-60-m+m-14,ne=R.nE-st.sorties-st.dir;s+='<line x1="'+(m+10)+'" y1="'+yd+'" x2="'+(W-m-10)+'" y2="'+yd+'" stroke="var(--mute)" stroke-dasharray="6 5"/>';
+for(let i=0;i<ne;i++){const x=m+10+i*(W-2*m-20)/Math.max(1,ne-1);s+='<rect x="'+(x-8)+'" y="'+(yd-6)+'" width="16" height="12" fill="#2e9e44"/>'}
+for(let i=0;i<st.sorties;i++){const x=i===0?W-m:m;s+='<rect x="'+(x-5)+'" y="'+(m+20+i*30)+'" width="10" height="24" fill="var(--sheet)" stroke="var(--ink)"/><rect x="'+(x-8)+'" y="'+(m+6+i*30)+'" width="16" height="10" fill="#2e9e44"/>'}
+s+='<text x="'+m+'" y="'+(H-14)+'" class="mu">Dégagement de '+nf(st.Ld)+' m (pointillé), '+st.sorties+' sortie'+(st.sorties>1?'s':'')+', '+st.dir+' changement'+(st.dir>1?'s':'')+' de direction.</text>';return s+'</svg>'}
+function render(){const R=calc();$('fig').innerHTML=draw(R);
+$('verdict').className='verdict info';$('verdict').innerHTML='<h2>'+R.nE+' blocs d\'évacuation'+(R.amb?' + '+R.nA+' d\'ambiance':'')+'</h2><p>'+(R.erp?(R.amb?'ERP : ambiance obligatoire dès '+(R.ss?50:100)+' personnes'+(R.ss?' en sous-sol':'')+', au moins 2 foyers.':'ERP : ambiance non obligatoire sous '+(R.ss?50:100)+' personnes.'):(R.amb?'Ambiance obligatoire : '+st.eff+' personnes et plus d\'une personne pour 10 m².':'Pas d\'éclairage d\'ambiance obligatoire : '+(st.eff<100?'effectif inférieur à 100 personnes.':'moins d\'une personne pour 10 m².')))+(R.evReq?'':' Ce local peut se passer de balisage propre (petit local proche d\'une issue), les cheminements restent balisés.')+(R.lsc?' Source centralisée (LSC) obligatoire pour ce type d\'ERP au-delà de 700 personnes.':'')+(R.erp&&st.som?' Locaux à sommeil : compléter par des BAEH (8 lm, 5 h) ou une source centralisée de 6 h.':'')+'</p>';
+$('figs').innerHTML='<div><small>Surface</small><span class="big">'+nf(R.S,0)+' m²</span></div><div><small>Densité</small><span class="big">'+nf(R.S/st.eff,1)+' m²/pers.</span></div><div><small>Flux d\'ambiance requis</small><span class="big">'+(R.amb?nf(R.lm,0)+' lm':'—')+'</span></div><div><small>Écart maximal</small><span class="big">'+nf(R.pas,0)+' m</span></div>';
+$('calc').innerHTML=['Évacuation : dégagement de '+nf(st.Ld)+' m → un foyer au moins tous les 15 m : '+(Math.max(st.Ld>15?2:1,Math.ceil(st.Ld/15)+1))+' blocs, + '+st.sorties+' au-dessus des sorties, + '+st.dir+' aux changements de direction = '+R.nE+' blocs.',
+R.erp?'ERP : évacuation '+(R.evReq?'requise dans ce local (plus de 50 personnes ou plus de '+(R.ss?100:300)+' m²)':'non imposée dans ce local, mais les dégagements restent balisés')+' ; blocs de 45 lm, autonomie 1 h.':null,R.amb?'Ambiance : 5 lm/m² × '+nf(R.S,0)+' m² = '+nf(R.lm,0)+' lm → '+R.nF+' blocs de '+st.flux+' lm. Écart maximal 4 × '+nf(st.h)+' m = '+nf(R.pas,0)+' m → au moins '+R.nx+' × '+R.ny+' = '+R.nG+' foyers. On retient '+R.nA+'.':'Ambiance : non requise ici (effectif < 100 ou densité ≤ 1 personne / 10 m²).',
+'Les blocs se raccordent en aval de la protection du circuit d\'éclairage normal du local, pour s\'allumer quand il disparaît.'].filter(Boolean).map(t=>'<div>'+t+'</div>').join('')}
+function ctrls(){$('ctrls').innerHTML=BT.seg('cadre','Établissement',[['ert','Lieu de travail (ERT)'],['erp','Recevant du public (ERP)']],st.cadre)+BT.seg('niv','Niveau du local',[['rdc','Rez-de-chaussée ou étage'],['ss','Sous-sol']],st.niv)+(st.cadre==='erp'?BT.seg('typ','Type d\'ERP',[['autre','Autre'],['public','Spectacle, commerce, danse, exposition']],st.typ)+BT.seg('som','Locaux à sommeil',[[0,'Non'],[1,'Oui']],st.som):'')+BT.num('L','Longueur du local',st.L,'m',3,500,1)+BT.num('l','Largeur du local',st.l,'m',3,300,1)+BT.num('h','Hauteur de pose des blocs',st.h,'m',2,20,0.5)+BT.num('eff','Effectif du local',st.eff,'personnes',1,5000,1)+BT.num('Ld','Longueur du dégagement',st.Ld,'m',1,500,1,'Cheminement vers la sortie.')+BT.seg('sorties','Sorties et issues de secours',[[1,'1'],[2,'2'],[3,'3'],[4,'4']],st.sorties)+BT.seg('dir','Changements de direction',[[0,'0'],[1,'1'],[2,'2'],[3,'3'],[4,'4']],st.dir)+BT.seg('flux','Flux d\'un bloc d\'ambiance',[[360,'360 lm'],[400,'400 lm'],[500,'500 lm']],st.flux)}
+BT.bind($('ctrls'),st,k=>{BT.save('secu',st);render();if(k==='cadre')ctrls()});
+ctrls();render();
+}
+</script>
+</body>
+</html>

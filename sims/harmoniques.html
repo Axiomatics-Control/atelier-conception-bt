@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harmoniques</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+.fig{height:300px}
+.spec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 24px;padding:12px 14px;border-top:1px solid var(--line)}
+@media(max-width:560px){.spec{grid-template-columns:minmax(0,1fr)}}
+.spec h3{font-size:15px;margin:0 0 6px;color:var(--mute)}
+.row{display:grid;grid-template-columns:2.6em minmax(0,1fr) 4.6em;gap:8px;align-items:center;font-size:14px;margin:3px 0}
+.row .tr{height:12px;background:var(--panel);border:1px solid var(--line);border-radius:3px;position:relative;overflow:hidden}
+.row .tr i{position:absolute;left:0;top:0;bottom:0}
+.row span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+</head>
+<body data-tab="harmoniques">
+<header class="band"><div class="wrap">
+<h1>Harmoniques : pourquoi le neutre peut porter plus de courant que les phases</h1>
+<p class="lede">Les alimentations électroniques (PC, LED, variateurs) absorbent un courant déformé, somme d'un fondamental à 50 Hz et d'harmoniques. En triphasé, l'harmonique 3 des trois phases ne s'annule pas dans le neutre : il s'y additionne.</p>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap main">
+<section class="sheet" aria-label="Formes d'onde des courants de phase et de neutre">
+<div class="cols" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+<div class="fig" id="fig"><svg id="svg" role="img" aria-label="Courants des trois phases et du neutre sur deux périodes"></svg></div>
+<div class="legend"><span><i style="background:var(--l1)"></i>L1</span><span><i style="background:var(--l2)"></i>L2</span><span><i style="background:var(--l3)"></i>L3</span><span><i style="background:var(--n)"></i>Neutre</span></div>
+<div class="spec" id="spec"></div>
+</section>
+<section class="res">
+<div class="verdict" id="verdict"></div>
+<div class="figs" id="figs"></div>
+<div class="box"><h3>Le calcul</h3><div class="calc" id="calc"></div></div>
+</section>
+</div></main>
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="tools"><h2 style="margin:0">Paramètres</h2><button class="ghost" id="reset">Réinitialiser</button></div>
+<div class="ctrls" id="ctrls"></div>
+</div></section>
+<section class="band" style="padding-top:0">
+<div class="wrap learn">
+<div><h2>Ce qu'il faut retenir</h2><ul>
+<li>Les fondamentaux des trois phases sont décalés de 120° : équilibrés, ils s'annulent dans le neutre. Les harmoniques 5 et 7 aussi.</li>
+<li>Les harmoniques 3 (et 9, 15…) sont en phase sur les trois phases : ils s'additionnent dans le neutre, qui porte 3 fois l'harmonique 3 d'une phase.</li>
+<li>Avec beaucoup d'électronique, le courant de neutre peut atteindre environ 1,7 fois le courant de phase : le neutre se dimensionne alors sur son propre courant, et on ne le réduit jamais.</li>
+<li>Les variateurs triphasés (pont à diodes, sans neutre) produisent surtout du 5 et du 7 : rien dans le neutre, mais des pertes et un risque de résonance avec les condensateurs.</li>
+</ul></div>
+<div><h2>À tester</h2><div class="tests" id="tests"></div></div>
+</div>
+<div class="wrap"><details><summary>Hypothèses</summary><ul>
+<li>Charges identiques et équilibrées sur les trois phases ; harmoniques 3, 5 et 7 seulement, en pourcentage du fondamental.</li>
+<li>Courant efficace de phase : I = I1 × √(1 + h3² + h5² + h7²) ; taux de distorsion THDi = √(h3² + h5² + h7²).</li>
+<li>Neutre (charges entre phase et neutre) : IN = 3 × h3 × I1.</li>
+<li>Dimensionnement du neutre selon la NF C 15-100 et l'UTE C 15-105 (B.3.2), selon le taux d'harmonique 3 et multiples de 3 dans le courant de phase (TH3) : jusqu'à 15 %, neutre non chargé (il peut être réduit de moitié au-dessus de 16 mm² cuivre, 25 mm² alu) ; de 15 à 33 %, neutre de même section, considéré comme chargé, facteur 0,84 ; au-delà de 33 %, le neutre est déterminant, avec IB neutre = 1,45 × IB phase et le facteur 0,84 (section du neutre supérieure à celle des phases en câbles unipolaires). Faute de connaître TH3, l'UTE C 15-105 recommande neutre = phase, neutre protégé et pas de PEN.</li>
+<li>Les spectres proposés dans « À tester » sont des ordres de grandeur.</li>
+</ul></details>
+<nav class="nextnav" id="nextnav"></nav></div>
+</section>
+<script src="../shared.js"></script>
+<script>
+{
+const NB=BT.NB,nf=BT.nf,fI=BT.fI;
+const DEF={I1:50,h3:70,h5:45,h7:25,pn:1};
+const st=BT.state('harm',DEF);
+function compute(){const h3=st.h3/100,h5=st.h5/100,h7=st.h7/100,Iph=st.I1*Math.sqrt(1+h3*h3+h5*h5+h7*h7),thd=Math.sqrt(h3*h3+h5*h5+h7*h7),IN=st.pn?3*h3*st.I1:0,c3=h3*st.I1/Iph;
+/* UTE C 15-105, B.3.2 : TH3 ≤ 15 % neutre non chargé ; 15 à 33 % neutre chargé, facteur 0,84 ; > 33 % neutre déterminant, IB neutre = 1,45 IB phase, facteur 0,84 */
+let basis,f,Ib;if(c3<=0.15){basis='phase';f=1;Ib=Iph}else if(c3<=0.33){basis='phase';f=0.84;Ib=Iph}else{basis='neutre';f=0.84;Ib=Math.max(1.45*Iph,IN)}
+const Idim=Ib/f;return{h3,h5,h7,Iph,thd,IN,c3,basis,f,Ib,Idim,ratio:IN/Iph}}
+const svg=document.getElementById('svg'),fig=document.getElementById('fig');let R;
+function wave(t,sh){const w=2*Math.PI*50,a=Math.SQRT2*st.I1;return a*(Math.sin(w*t-sh)+R.h3*Math.sin(3*(w*t-sh))+R.h5*Math.sin(5*(w*t-sh))+R.h7*Math.sin(7*(w*t-sh)))}
+function draw(W,H){const m={l:48,r:12,t:14,b:28},N=400,T=0.04,sh=[0,2*Math.PI/3,-2*Math.PI/3];
+const ph=[0,1,2].map(k=>{const a=[];for(let i=0;i<=N;i++){const t=T*i/N;a.push(wave(t,sh[k]))}return a});
+const nn=ph[0].map((v,i)=>st.pn?v+ph[1][i]+ph[2][i]:0);
+const mx=Math.max(...ph[0].map(Math.abs),...nn.map(Math.abs),1)*1.1,X=i=>m.l+(W-m.l-m.r)*i/N,Y=v=>m.t+(H-m.t-m.b)/2*(1-v/mx);
+let s='';const step=mx>200?100:mx>80?50:mx>40?20:10;
+for(let v=-Math.floor(mx/step)*step;v<=mx;v+=step){const y=Y(v);s+='<line x1="'+m.l+'" y1="'+y+'" x2="'+(W-m.r)+'" y2="'+y+'" stroke="var(--line)"/><text x="'+(m.l-6)+'" y="'+(y+4)+'" text-anchor="end" style="fill:var(--mute);font-size:12px">'+v+' A</text>'}
+[0,0.01,0.02,0.03,0.04].forEach(t=>{const x=m.l+(W-m.l-m.r)*t/T;s+='<text x="'+x+'" y="'+(H-8)+'" text-anchor="middle" style="fill:var(--mute);font-size:12px">'+(t*1000)+' ms</text>'});
+const pl=(a,col,w)=>'<polyline points="'+a.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')+'" fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-linejoin="round"/>';
+s+=pl(ph[1],'var(--l2)',1.5)+pl(ph[2],'var(--l3)',1.5)+pl(ph[0],'var(--l1)',2);
+if(st.pn)s+=pl(nn,'var(--n)',3.5);
+svg.innerHTML=s}
+const redraw=BT.onSize(fig,draw);
+const ctr=document.getElementById('ctrls'),fmt={I1:v=>nf(v)+NB+'A',h3:v=>v+' %',h5:v=>v+' %',h7:v=>v+' %'};
+function controls(){ctr.innerHTML=BT.rng('I1','Courant fondamental par phase I1',5,400,1,st.I1,fmt.I1,'',true)+BT.rng('h3','Harmonique 3 (150 Hz)',0,90,1,st.h3,fmt.h3)+BT.rng('h5','Harmonique 5 (250 Hz)',0,70,1,st.h5,fmt.h5)+BT.rng('h7','Harmonique 7 (350 Hz)',0,50,1,st.h7,fmt.h7)+BT.seg('pn','Charges branchées entre phase et neutre',[[1,'Oui (monophasées)'],[0,'Non (triphasées)']],st.pn)}
+BT.bind(ctr,st,()=>update(),fmt);
+function update(){R=compute();const V=document.getElementById('verdict');
+const hot=R.ratio>1,warm=R.ratio>0.5;V.className='verdict '+(hot?'danger':warm?'warn':'ok');
+V.innerHTML=!st.pn?'<h2>Pas de courant dans le neutre</h2><p>Des charges triphasées sans neutre : les harmoniques restent dans les phases (THDi '+nf(R.thd*100,0)+' %).</p>':hot?'<h2>Le neutre porte plus que les phases</h2><p>'+fI(R.IN)+' dans le neutre pour '+fI(R.Iph)+' par phase (× '+nf(R.ratio,2)+'). Le câble se dimensionne sur le courant de neutre.</p>':warm?'<h2>Neutre très chargé</h2><p>'+fI(R.IN)+' dans le neutre, soit '+nf(R.ratio*100,0)+' % du courant de phase. Pas question de réduire sa section.</p>':'<h2>Neutre peu chargé</h2><p>'+fI(R.IN)+' dans le neutre : les harmoniques 3 restent faibles.</p>';
+document.getElementById('figs').innerHTML='<div><small>Courant efficace de phase</small><span class="big">'+fI(R.Iph)+'</span></div><div><small>Courant dans le neutre</small><span class="big" style="color:'+(hot?'var(--fault)':'inherit')+'">'+fI(R.IN)+'</span></div><div><small>Taux de distorsion THDi</small><span class="big">'+nf(R.thd*100,0)+NB+'%</span></div><div><small>Courant de dimensionnement</small><span class="big">'+fI(R.Idim)+'</span></div>';
+const row=(n,v,max,col)=>'<div class="row"><span>'+n+'</span><span class="tr"><i style="width:'+Math.min(100,v/max*100)+'%;background:'+col+'"></i></span><span>'+(v<1e-9?'0':fI(v))+'</span></div>';
+const mx=Math.max(st.I1,R.IN,1);
+document.getElementById('spec').innerHTML='<div><h3>Spectre d\'une phase</h3>'+row('H1',st.I1,mx,'var(--l1)')+row('H3',R.h3*st.I1,mx,'var(--l1)')+row('H5',R.h5*st.I1,mx,'var(--l1)')+row('H7',R.h7*st.I1,mx,'var(--l1)')+'</div><div><h3>Spectre du neutre</h3>'+row('H1',0,mx,'var(--n)')+row('H3',st.pn?3*R.h3*st.I1:0,mx,'var(--n)')+row('H5',0,mx,'var(--n)')+row('H7',0,mx,'var(--n)')+'</div>';
+document.getElementById('calc').innerHTML=['I phase = '+nf(st.I1)+' × √(1 + '+nf(R.h3,2)+'² + '+nf(R.h5,2)+'² + '+nf(R.h7,2)+'²) = '+fI(R.Iph),'THDi = √('+nf(R.h3,2)+'² + '+nf(R.h5,2)+'² + '+nf(R.h7,2)+'²) = '+nf(R.thd*100,0)+' %',st.pn?'IN = 3 × h3 × I1 = 3 × '+nf(R.h3,2)+' × '+nf(st.I1)+' = '+fI(R.IN):'IN = 0 (pas de neutre)','Taux d\'harmonique 3 dans le courant de phase : '+nf(R.c3*100,0)+' %',R.c3<=0.15?'TH3 ≤ 15 % : neutre non chargé, section choisie sur le courant de phase = '+fI(R.Idim)+(R.Iph>0?' (le neutre peut être réduit au-dessus de 16 mm² cuivre)':''):R.c3<=0.33?'15 % < TH3 ≤ 33 % : neutre de même section que les phases, considéré comme chargé : Iz requis = I phase / 0,84 = '+fI(R.Idim):'TH3 > 33 % : le neutre est déterminant, IB neutre = 1,45 × I phase = '+fI(1.45*R.Iph)+(R.IN>1.45*R.Iph?' (le calcul donne plus : '+fI(R.IN)+', on le retient)':'')+', Iz requis = '+fI(R.Ib)+' / 0,84 = '+fI(R.Idim)+' ; neutre au moins égal aux phases (supérieur en câbles unipolaires).'].map(t=>'<div>'+t+'</div>').join('');
+redraw();BT.save('harm',st);if(PJ)PJ.changed()}
+const TESTS=[['Charges linéaires : chauffage, moteurs directs',{h3:0,h5:0,h7:0,pn:1}],['Plateau de bureaux : PC et éclairage LED',{h3:70,h5:45,h7:25,pn:1}],['Éclairage LED seul',{h3:30,h5:15,h7:8,pn:1}],['Variateurs triphasés',{h3:0,h5:35,h7:15,pn:0}]];
+document.getElementById('tests').innerHTML=TESTS.map((t,i)=>'<button data-i="'+i+'">'+t[0]+'</button>').join('');
+document.getElementById('tests').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Object.assign(st,TESTS[+b.dataset.i][1]);controls();update();document.querySelector('.sheet').scrollIntoView({behavior:'smooth',block:'start'})});
+document.getElementById('reset').addEventListener('click',()=>{Object.assign(st,DEF);controls();update()});
+const KN={tgbt:'Tableau général',td:'Tableaux divisionnaires',tt:'Tableaux terminaux',am:'Armoires machine'};
+/* spectre type de chaque récepteur (en % de son fondamental) : ordre de grandeur, à remplacer par une mesure */
+function spec(d){if(!d||!d.m)return[0,0,0];const m=d.m,mono=m.ph==='mono';
+if(m.type==='moteur')return m.dem==='variateur'?[0,35,12]:[0,0,0];
+if(m.type==='machine')return[0,15,7];if(m.type==='resistif')return[0,0,0];
+if(m.type==='eclairage')return mono?[60,30,15]:[20,15,8];if(m.type==='prises')return mono?[75,50,30]:[20,15,8];return mono?[40,20,10]:[0,25,10]}
+function est(s,id,seen){seen=seen||new Set();if(seen.has(id))return{I:0,h:[0,0,0],mono:0,parts:{}};seen.add(id);const b=s.boards.find(x=>x.id===id),C=s.calc;let I=0,H=[0,0,0],mono=0;const parts={};
+b.deps.forEach(d=>{if(d.kind==='spare')return;let i,h;if(d.kind==='board'){const e=est(s,d.ref,seen);i=e.I;h=e.h;if(e.mono)mono=1;Object.keys(e.parts).forEach(k=>parts[k]=(parts[k]||0)+e.parts[k])}else{const c=C.deps[d.key];i=(c?c.Ib:0)*(d.m.ku==null?1:d.m.ku);h=spec(d);if(d.m.ph==='mono'&&h[0]>0)mono=1;const lab=d.m.type==='moteur'?(d.m.dem==='variateur'?'variateurs':'moteurs en direct'):({machine:'machines',eclairage:'éclairage',prises:'prises et informatique',resistif:'chauffage',autre:'autres électroniques'})[d.m.type]||'autres';parts[lab]=(parts[lab]||0)+i}
+I+=i;H=H.map((x,j)=>x+i*h[j])});return{I,h:I>0?H.map(x=>x/I):[0,0,0],mono,parts}}
+let EST=null;
+const PJ=BT.proj({label:'Tableau à étudier',allLabel:'Tous les tableaux du projet',fiche:false,
+cols:[['Tableau',(s,k)=>{const b=s.boards.find(x=>x.id===k);return '='+BT.esc(b.code)+' '+BT.esc(b.name)}],['I',(s,k)=>BT.fI(s.calc.boards[k].I)],['h3 estimé',(s,k)=>nf(est(s,k).h[0],0)+' %'],['h5',(s,k)=>nf(est(s,k).h[1],0)+' %'],['h7',(s,k)=>nf(est(s,k).h[2],0)+' %']],
+options:s=>s.boards.map(b=>({v:b.id,label:'='+b.code+' '+b.name,group:KN[b.kind]||''})),def:s=>{let k=null,m=-1;s.boards.forEach(b=>{const e=est(s,b.id);if(e.h[0]>m){m=e.h[0];k=b.id}});return k},
+backup:()=>JSON.stringify({I1:st.I1,h3:st.h3,h5:st.h5,h7:st.h7,pn:st.pn}),restore:b=>{Object.assign(st,JSON.parse(b));controls();update()},
+load:(s,id)=>{const r=s.calc.boards[id];EST=est(s,id);st.I1=Math.max(5,Math.min(400,Math.round(r.I)));st.h3=Math.round(EST.h[0]);st.h5=Math.round(EST.h[1]);st.h7=Math.round(EST.h[2]);st.pn=EST.mono?1:0;controls();update()},
+diff:()=>[],
+info:(s,id)=>{if(!EST)return '';const tot=Object.values(EST.parts).reduce((a,b)=>a+b,0)||1;const p=Object.entries(EST.parts).sort((a,b)=>b[1]-a[1]).map(x=>x[0]+' '+nf(100*x[1]/tot,0)+' %').join(', ');return 'Courant demandé '+BT.fI(s.calc.boards[id].I)+'. Spectre estimé d\'après les types de récepteurs ('+p+'), chacun avec un spectre type : c\'est un ordre de grandeur, à remplacer par une mesure à l\'analyseur de réseau.'},
+note:'Simulation seulement : l\'étude ne dimensionne pas encore le neutre pour les harmoniques.'});
+controls();update();
+}
+</script>
+</body>
+</html>

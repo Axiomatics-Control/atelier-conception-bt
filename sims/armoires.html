@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mise en enveloppe des tableaux</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+[hidden]{display:none!important}
+.fnav{padding-top:0;padding-bottom:0;position:sticky;top:0;z-index:5;background:var(--bg)}
+.fbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;border:1px solid var(--line);border-left:5px solid var(--n);border-radius:10px;padding:10px 12px;background:var(--panel);margin:10px 0}
+.fbar select{flex:1 1 14em;min-width:0;min-height:44px;font-size:15px;max-width:100%}
+.fbar .nb{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);font-weight:700;font-size:18px}
+.fbar .cnt{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;min-width:4.5em;text-align:center}
+.fbar .seg button{min-height:40px;font-size:14px}
+@media(max-width:700px){.fbar{padding:8px;gap:6px}.fbar select{flex:1 1 0;order:1}.fbar .nb{order:0;min-width:40px;padding:0 8px}.fbar .nb[data-mv="1"]{order:2}.fbar .cnt{order:3}.fbar .seg{order:4;width:100%}.fbar .seg button{flex:1}}
+.vtools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid var(--line)}
+.vtools .zm{display:flex;gap:4px}
+.t3{display:flex;flex-wrap:wrap;gap:4px}.t3 button{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);font-size:14px}.t3 button[aria-pressed=false]{opacity:.55}
+.d3{position:relative;min-height:380px}.d3 .ld{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}.d3 canvas{cursor:grab}
+.vtools .zm button{min-height:36px;min-width:40px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);font-weight:700}
+.draw{overflow:auto;max-height:78vh;padding:8px;background:var(--sheet);touch-action:pan-x pan-y}
+.draw svg{display:block;width:calc(100% * var(--z,1));height:auto;margin:0 auto}
+.draw[data-fit] svg{width:100%;max-height:calc(78vh - 24px)}
+@media(max-width:700px){.draw[data-fit] svg{max-height:none}.draw{max-height:none}.draw:not([data-fit]){max-height:80vh}}
+.empty{padding:28px 18px;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.empty .bt{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.gob,.gob2{min-height:40px;padding:0 12px;border:1px solid var(--n);border-radius:8px;background:transparent;color:var(--n);font-weight:600;font-size:14px}
+.gob2{background:var(--n);color:#fff}
+.chk{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}
+.chk li{display:flex;gap:8px;align-items:flex-start}
+.chk li::before{content:'✓';font-weight:700;color:var(--ok);flex:none;width:1em}
+.chk li.warn::before{content:'!';color:var(--warn)}
+.chk li.err::before{content:'✕';color:var(--fault)}
+.chk li.info::before{content:'i';color:var(--n)}
+.item{border:1px solid var(--n);border-radius:8px;padding:12px 14px;background:color-mix(in srgb,var(--n) 6%,var(--sheet))}
+.item h3{margin:0 0 6px;font-size:17px}
+.item ul{margin:4px 0;padding-left:18px;font-size:14px;display:grid;gap:3px}
+.item .sim{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.res{display:grid;gap:14px;align-content:start}
+@media(min-width:900px){.res{position:sticky;top:84px}}
+body.site #views,body.site #legend{display:none}
+.tw2{overflow-x:auto}
+.tables{display:grid;gap:22px}
+.tables h3{margin:0 0 6px}
+.lg i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;border:1px solid var(--line)}
+/* dessin */
+.arm{display:block}
+.arm text{font-family:Barlow,system-ui,sans-serif;font-weight:500;fill:var(--ink);paint-order:normal;stroke:none}
+.arm .k-tw{fill:#fff}.arm .k-tb{font-weight:700}.arm .k-ts{fill:var(--mute)}.arm .k-tg{fill:light-dark(#1e6b2e,#5fd47e);font-weight:600}.arm .k-te{fill:var(--fault);font-weight:600}.arm .k-tres{fill:var(--mute);font-style:italic}.arm .k-dimt{fill:var(--mute)}
+.arm .k-mod text,.arm .k-tx{fill:#14171c}
+.arm .k-encl{fill:none;stroke:var(--ink);stroke-width:5}
+.arm .k-plinth{fill:#5d636b}
+.arm .k-plate{fill:light-dark(#dfe3e7,#3a4048);stroke:#8a9099;stroke-width:1}
+.arm .k-duct{fill:light-dark(#c3c8ce,#5a6069);stroke:#8a9099;stroke-width:1}
+.arm .k-rail{fill:#a7adb5;stroke:#7d848d;stroke-width:.8}
+.arm .k-mod,.arm .k-modf{fill:#fbfbfa;stroke:#4a5058;stroke-width:1}
+.arm .k-spare{fill:#fbfbfa;stroke:#4a5058;stroke-width:1;stroke-dasharray:4 3}
+.arm .k-tgl{fill:#2b2f35}.arm .k-tgl0{fill:#9aa1aa}
+.arm .k-vg{fill:#e3ecf7;stroke:#4a5058;stroke-width:.8}
+.arm .k-spdw{fill:#8bd3a0;stroke:#4a5058;stroke-width:.6}
+.arm .k-cL1{fill:#8b5a2b}.arm .k-cL2{fill:#111}.arm .k-cL3{fill:#8c8c8c}.arm .k-cN{fill:#2f6fd0}
+.arm .k-fz{fill:#e9e2cf;stroke:#4a5058;stroke-width:.6}
+.arm .k-mccb{fill:#2f3439;stroke:#15181b;stroke-width:1}.arm .k-mccbf{fill:#4a5158}
+.arm .k-iswb{fill:#e9ebee;stroke:#4a5058;stroke-width:1}
+.arm .k-knobb{fill:#30353b}.arm .k-knob{fill:#d23b2f}.arm .k-knobl{stroke:#fff;stroke-width:3}
+.arm .k-djm{fill:#3a3f46;stroke:#15181b}.arm .k-km{fill:#f2f2f0;stroke:#4a5058}.arm .k-kmb{fill:#9aa1aa}
+.arm .k-vfd{fill:#2e3338;stroke:#111}.arm .k-scr{fill:#9fd3c7}.arm .k-btn{fill:#cfd3d8}.arm .k-vent{fill:#3d434a;stroke:#596069}
+.arm .k-trb{fill:#5b6168;stroke:#2b2f35}.arm .k-coil{fill:#c27d3a}
+.arm .k-psu{fill:#dfe6ee;stroke:#4a5058}.arm .k-led{fill:#3fcf80}
+.arm .k-plc{fill:#3b4148;stroke:#1d2125}.arm .k-rel{fill:#f2c500;stroke:#4a5058}
+.arm .k-tcb{fill:none}.arm .k-tch{fill:none;stroke:#2b2f35;stroke-width:7}
+.arm .k-tm{fill:#b9bec4;stroke:#6c737c;stroke-width:.5}.arm .k-tn{fill:#2f6fd0;stroke:#1d4d97;stroke-width:.5}.arm .k-tpe{fill:url(#gyp);stroke:#1e6b2e;stroke-width:.5}
+.arm .k-busL1,.arm .k-busL2,.arm .k-busL3,.arm .k-busN{fill:#c27d3a;stroke:#7a4a1c;stroke-width:1}
+.arm .k-ins{fill:#d8c690;stroke:#8a7a3a}
+.arm .k-part{fill:none;stroke:var(--warn);stroke-width:2.5;stroke-dasharray:12 7}
+.arm .k-res{fill:url(#hat);stroke:var(--mute);stroke-width:1;stroke-dasharray:6 4}
+.arm .hatl{stroke:var(--line);stroke-width:1.5}.arm .slot{fill:#20252a}
+.arm .k-pebar{fill:url(#gyp);stroke:#1e6b2e;stroke-width:1}.arm .k-hole{fill:#e9ecef;stroke:#1e6b2e;stroke-width:.6}
+.arm .k-gy{stroke:#2e9e44;stroke-dasharray:9 7;fill:none}.arm .k-gyb{stroke:#f2c500;fill:none}.arm .k-gyz{stroke:#2e9e44;stroke-width:3;fill:none}
+.arm .k-dim{stroke:var(--mute);stroke-width:1.4}
+.arm .k-gland{fill:light-dark(#dfe3e7,#3a4048);stroke:var(--ink);stroke-width:1.5}.arm .k-glc{fill:var(--sheet);stroke:var(--ink);stroke-width:1.2}.arm .k-gla{fill:var(--sheet);stroke:var(--n);stroke-width:2.5}
+.arm .k-door{fill:light-dark(#cfd5db,#4a5058);stroke:var(--ink);stroke-width:1.5}.arm .k-hdl{fill:#2b2f35}.arm .k-hinge{fill:#6c737c}
+.arm .k-plq{fill:#fff;stroke:#14171c}.arm .k-warnT{fill:#f2c500;stroke:#111;stroke-width:1.5}
+.arm .k-plast{fill:#e8ebee;stroke:#4a5058;stroke-width:1}.arm .k-blank{fill:#d9dde2;stroke:#9aa1aa}.arm .k-obt{fill:#cfd3d8;stroke:#9aa1aa}
+.arm .k-meter{fill:#20252a}.arm .k-lamp{fill:#f5d061;stroke:#4a5058}.arm .k-lampw{fill:#f4f4f4;stroke:#4a5058}.arm .k-lampr{fill:#e0453a;stroke:#4a5058}.arm .k-blue{fill:#2f6fd0;stroke:#4a5058}
+.arm .k-yel,.arm .k-yelc{fill:#f2c500;stroke:#4a5058}.arm .k-red,.arm .k-redc{fill:#d23b2f}
+.arm .k-fan{fill:#d9dde2;stroke:#4a5058}.arm .k-grill{stroke:#6c737c;stroke-width:3}.arm .k-clim{fill:#6c737c;stroke:#2b2f35}
+.arm .k-bld{fill:color-mix(in srgb,var(--panel) 70%,transparent);stroke:var(--line);stroke-width:2;stroke-dasharray:10 6}.arm .k-soil{fill:light-dark(#b9a183,#5a4a37)}.arm .k-tw2{fill:light-dark(#3b2e1e,#f1e6d6)}
+.arm .k-rod{fill:#c27d3a;stroke:#7a4a1c}.arm .k-bar2{fill:#d9dde2;stroke:#4a5058;stroke-width:1.5}.arm .k-trc{fill:none;stroke:var(--ink);stroke-width:2.5}.arm .k-zbox{fill:var(--sheet);stroke:var(--ink);stroke-width:1.5}
+.arm .k-pipeW{fill:#2f6fd0}.arm .k-pipeG{fill:#f2c500;stroke:#8a6b10}.arm .k-beam{fill:#8c949d}.arm .k-tray{fill:#c3c8ce;stroke:#7d848d}
+.arm .k-nd{fill:var(--sheet);stroke:var(--ink);stroke-width:2;rx:6}.arm .k-ndam{fill:var(--sheet);stroke:var(--n);stroke-width:2.5}.arm .k-mass{fill:#d9dde2;stroke:#4a5058;stroke-width:1.2}.arm .k-ln{stroke:var(--ink);fill:none}
+.arm .hit{fill:transparent;cursor:pointer}.arm .hit:hover{fill:color-mix(in srgb,var(--n) 16%,transparent)}.arm .hit.on{fill:color-mix(in srgb,var(--n) 24%,transparent);stroke:var(--n);stroke-width:3}
+</style>
+</head>
+<body data-tab="armoires">
+<header class="band"><div class="wrap">
+<h1>Mise en enveloppe : les tableaux en vrai</h1>
+<p class="lede">Chaque tableau de ton étude, dessiné à l'échelle : où va chaque disjoncteur, les goulottes, les borniers, la barre de terre et les tresses, les entrées de câbles. Le logiciel choisit l'enveloppe, vérifie la réserve, l'échauffement et l'indice de protection.</p>
+</div></header>
+<section class="band fnav" aria-label="Choix du tableau"><div class="wrap"><div class="fbar" id="fbar"></div></div></section>
+<main class="band" style="padding-top:0"><div class="wrap main">
+<section class="sheet" aria-label="Implantation du tableau">
+<div class="vtools"><div class="seg" id="views" role="group" aria-label="Vue"><button data-v="open">Porte ouverte</button><button data-v="face">Façade</button><button data-v="3d">3D</button></div>
+<div class="t3" id="t3" hidden><button data-d="door">Fermer la porte</button><button data-d="iso">Vue 3/4</button><button data-d="front">De face</button><button data-d="lab" aria-pressed="true">Repères</button></div>
+<div class="zm" id="zm"><button data-z="-1" aria-label="Réduire">−</button><button data-z="0" aria-label="Ajuster">⤢</button><button data-z="1" aria-label="Agrandir">+</button></div></div>
+<div class="draw" id="draw" data-fit></div>
+<div class="legend lg" id="legend"><span><i style="background:#fbfbfa"></i>appareil modulaire</span><span><i style="background:#2f3439"></i>disjoncteur boîtier moulé, variateur</span><span><i style="background:#c3c8ce"></i>goulotte</span><span><i style="background:repeating-linear-gradient(45deg,#2e9e44 0 4px,#f2c500 4px 8px)"></i>terre (PE)</span><span><i style="background:#c27d3a"></i>jeu de barres</span><span><i style="border:2px dashed var(--warn)"></i>cloison (forme)</span><span><i style="background:repeating-linear-gradient(45deg,transparent 0 4px,var(--line) 4px 6px)"></i>réserve</span></div>
+<p class="cap" id="cap">Touche un appareil pour voir son départ, ses dimensions, son câble et sa terre.</p>
+</section>
+<section class="res" id="side"></section>
+</div></main>
+<section class="band" style="padding-top:0" id="setsec"><div class="wrap">
+<div class="tools"><h2 style="margin:0" id="seth">Choix de l'enveloppe</h2><button class="ghost" id="reset">Revenir aux valeurs par défaut</button></div>
+<div class="ctrls" id="ctrls"></div>
+<p class="note">Ces choix sont enregistrés dans ton projet, tableau par tableau.</p>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="box"><h3>Le calcul</h3><div class="calc" id="calc"></div></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap tables" id="tables"></div></section>
+<section class="band" style="padding-top:0">
+<div class="wrap learn">
+<div><h2>Ce qu'il faut retenir</h2><ul>
+<li>L'énergie entre et descend : appareil de tête en haut, puis la répartition (répartiteur ou jeu de barres), les départs, et les borniers en bas, près des entrées de câbles.</li>
+<li>Goulottes verticales sur les côtés et horizontales entre chaque rangée. Puissance et commande (24 V, capteurs) passent dans des goulottes séparées pour limiter les perturbations.</li>
+<li>Garder au moins 20 % de place libre : on ajoutera des départs sans changer d'enveloppe. C'est exigé dans les logements (NF C 15-100) et c'est la pratique courante en industrie.</li>
+<li>Toute masse métallique est reliée au PE : la barre de terre près des entrées de câbles reçoit le PE de chaque câble ; porte, plaque et panneaux y sont reliés par tresse.</li>
+<li>Chaque appareil chauffe (pertes proportionnelles à I²) et les variateurs dominent. L'air chaud monte : on aspire en bas, on rejette en haut. Au-delà de la température admise dedans (35 à 40 °C en moyenne), il faut ventiler ou climatiser.</li>
+<li>L'indice IP suit le local (poussières, eau), l'indice IK les chocs. Un ventilateur à filtre limite à IP54. La forme de séparation (1 à 4) fixe ce qu'on peut toucher en sécurité quand le reste est sous tension.</li>
+</ul></div>
+<div><h2>Comment lire le dessin</h2><ul>
+<li><b>Porte ouverte</b> : la plaque de montage, à l'échelle, avec les rails DIN, les goulottes, la barre de terre et ses liaisons (vert-jaune).</li>
+<li><b>Façade</b> : ce qu'on voit porte fermée : plastrons, voyants, commande du sectionneur, arrêt d'urgence, ventilation.</li>
+<li><b>3D</b> : la même armoire en volume ; ouvre et ferme la porte, tourne autour, touche un appareil. Les câbles noirs montent de la plaque passe-câbles jusqu'aux borniers.</li>
+<li><b>Vue de dessous</b> : la plaque passe-câbles, avec un presse-étoupe par câble, à sa taille (le bleu est l'arrivée).</li>
+<li>Le hachuré gris est la réserve laissée sur chaque rangée ; les pointillés orange sont les cloisons de la forme choisie.</li>
+</ul></div>
+</div>
+<div class="wrap"><details><summary>Hypothèses</summary><ul>
+<li>Dimensions des appareils : ordres de grandeur de catalogue (modules de 18 mm, boîtiers moulés, départs-moteurs, variateurs). À remplacer par les références du constructeur retenu.</li>
+<li>Bornier pour les câbles jusqu'à 16 mm² ; au-delà, raccordement direct sur l'appareil. Une borne par conducteur, borne PE vert-jaune sur rail relié à la barre de terre.</li>
+<li>Pertes : disjoncteurs modulaires 1,2 + 0,055 × In W par pôle, boîtiers moulés 0,05 × In W par pôle, au courant réel (× (I / In)²) ; variateurs 3 % de la puissance ; câblage intérieur + 10 %.</li>
+<li>Bilan thermique par la méthode des surfaces (guide IEC TR 60890 simplifié, méthode des constructeurs d'enveloppes) : tôle peinte k = 5,5 W/(m²·K), surface effective selon la pose, température moyenne intérieure admise 40 °C par défaut (35 °C avec de l'électronique sensible). Débit d'air : V = 3,1 × Qk / ΔT (m³/h, au niveau de la mer), ventilateur choisi avec 30 % de pertes de charge dans les filtres.</li>
+<li>Section de la barre de terre ≥ PE d'arrivée ; PE d'un câble : dans un câble « G » toutes les âmes ont la même section (jusqu'à 35 mm² ici), au-delà PE ≥ S/2 arrondi à la section normalisée (minimum NF C 15-100 : S jusqu'à 16 mm², 16 mm² jusqu'à 35 mm², S/2 au-delà).</li>
+<li>Diamètre extérieur des câbles estimé (≈ 5 + 1,9 × √(section totale)) ; presse-étoupes choisis sur ce diamètre.</li>
+<li>Armoires de machines : la partie commande (transformateur, alimentation 24 V, automate, relais de sécurité) est estimée d'après le nombre de moteurs.</li>
+</ul></details>
+<nav class="nextnav" id="nextnav"></nav></div>
+</section>
+<script src="../shared.js"></script>
+<script src="armoire.js"></script>
+<script src="armoire3d.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),esc=BT.esc,nf=BT.nf,fS=ARM.fS;
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let snap=null,sel=LS.get('atelierbt-ps-armoires')||'',view=LS.get('atelierbt-av-armoires')||'open',item=null,zoom=1,L=null;
+const inFrame=window.parent!==window,post=m=>{if(inFrame)window.parent.postMessage(m,'*')};
+const KN={tgbt:'TGBT',td:'TD',tt:'TT',am:'Armoire machine'};
+function boards(){return snap&&!snap.empty?snap.boards.filter(b=>b.kind!=='tr'):[]}
+const SITE='__site';function navL(){const B=boards();return B.length?[{id:SITE,code:'',name:'Réseau de terre du site'}].concat(B):[]}
+function setOf(id){return (snap&&snap.encl&&snap.encl[id])||{}}
+function bar(){const B=boards(),el=$('fbar');
+if(!snap||snap.empty){el.innerHTML='<span style="flex:1">Pas encore de projet calculé : charge l\'exemple d\'usine ou crée ton projet dans « Étude de projet ».</span>';return}
+const N=navL(),i=N.findIndex(b=>b.id===sel);el.innerHTML='<button class="nb" data-mv="-1" aria-label="Précédent"'+(i<=0?' disabled':'')+'>‹</button><select id="bsel" aria-label="Tableau">'+N.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===sel?' selected':'')+'>'+(b.id===SITE?'⏚ Réseau de terre du site':'='+esc(b.code)+' · '+esc(b.name))+'</option>').join('')+'</select><button class="nb" data-mv="1" aria-label="Suivant"'+(i>=N.length-1?' disabled':'')+'>›</button><span class="cnt">'+(i+1)+' / '+N.length+'</span>'}
+$('fbar').addEventListener('change',e=>{if(e.target.id==='bsel'){sel=e.target.value;item=null;LS.set('atelierbt-ps-armoires',sel);render()}});
+$('fbar').addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(!b)return;const B=navL(),i=B.findIndex(x=>x.id===sel)+(+b.dataset.mv);if(B[i]){sel=B[i].id;item=null;LS.set('atelierbt-ps-armoires',sel);render()}});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const B=navL(),i=B.findIndex(x=>x.id===sel)+(e.key==='ArrowRight'?1:-1);if(B[i]){sel=B[i].id;item=null;LS.set('atelierbt-ps-armoires',sel);render()}}});
+$('views').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;view=b.dataset.v;LS.set('atelierbt-av-armoires',view);capTxt();drawIt()});
+document.querySelector('.zm').addEventListener('click',e=>{const b=e.target.closest('button[data-z]');if(!b)return;const z=+b.dataset.z;zoom=z===0?1:Math.max(1,Math.min(4,zoom*(z>0?1.5:1/1.5)));$('draw').style.setProperty('--z',zoom);$('draw').toggleAttribute('data-fit',zoom===1)});
+$('draw').addEventListener('click',e=>{const h=e.target.closest('.hit');if(!h)return;if(sel===SITE){const r=h.dataset.ref;if(r.startsWith('b:')){sel=r.slice(2);item=null}else if(r==='met'){item='met';side2();return}else{const b=boards().find(x=>x.deps.some(d=>d.key===r));if(b){sel=b.id;item=r}}LS.set('atelierbt-ps-armoires',sel);render();window.scrollTo({top:0});return}item=h.dataset.ref===item?null:h.dataset.ref;drawIt();side()});
+function capTxt(){if(view!=='3d')$('cap').textContent='Touche un appareil pour voir son départ, ses dimensions, son câble et sa terre.'}
+function verdictOf(L){const c=L.chk.concat(L.notes.filter(n=>n.lvl==='err'));return c.some(x=>x.lvl==='err')?'danger':c.some(x=>x.lvl==='warn')?'warn':''}
+function render(){bar();const B=boards();
+if(!snap||snap.empty){$('draw').innerHTML='<div class="empty"><b>Pas de projet calculé</b>Les armoires se dessinent à partir de ton étude : tableaux, départs, calibres et câbles.<div class="bt"><button class="gob2" data-x="demo">Charger l\'exemple d\'usine</button><button class="gob" data-go="etude">Ouvrir l\'étude</button></div></div>';$('side').innerHTML='';$('ctrls').innerHTML='';$('calc').innerHTML='';$('tables').innerHTML='';return}
+if(sel===SITE){renderSite();return}
+document.body.classList.remove('site');$('seth').textContent='Choix de l\'enveloppe';
+if(!B.some(b=>b.id===sel)){const o=B.find(b=>b.deps.some(d=>d.key===sel));if(o){item=sel;sel=o.id}else{const t=B.find(b=>b.kind==='tgbt')||B[0];sel=t?t.id:''}LS.set('atelierbt-ps-armoires',sel)}
+L=ARM.build(snap,sel,setOf(sel));drawIt();side();controls();calc();tables()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-go]');if(!b||b.closest('.arm'))return;
+if(b.dataset.x==='demo'){post({demo:true});return}
+if(b.dataset.go){post({go:b.dataset.go,pick:b.dataset.pick||undefined});if(!inFrame)location.href=b.dataset.go+'.html';return}
+if(b.dataset.x==='focus'){post({focus:b.dataset.k});return}
+if(b.dataset.x==='ra'&&SL){const v=Math.round(SL.R*10)/10;snap.opts=Object.assign({},snap.opts,{ra:v});post({apply:[{t:'opt',k:'ra',v,lab:'Prise de terre des masses RA = '+String(v).replace('.',',')+' Ω (onglet Armoires)'}]});renderSite();return}});
+let c3=null,tok=0;
+function drop3(){if(c3){try{c3.dispose()}catch(e){}c3=null}}
+function drawIt(){document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===view)));
+const is3=view==='3d';$('t3').hidden=!is3;$('zm').hidden=is3;
+if(!L){return}if(L.fail){drop3();$('draw').innerHTML='<div class="empty"><b>Aucune enveloppe ne convient</b>'+esc((L.notes[0]||{}).t||'')+'</div>';return}
+if(is3){mount3();return}
+drop3();const D=ARM.draw(L,view);$('draw').innerHTML=ARM.svg(D,item);$('draw').style.setProperty('--z',zoom);$('draw').classList.remove('d3')}
+async function mount3(){const my=++tok,el=$('draw'),open=c3?c3.isOpen():true;drop3();el.classList.add('d3');el.toggleAttribute('data-fit',true);zoom=1;el.style.setProperty('--z',1);
+el.innerHTML='<div class="ld">Chargement de la vue 3D…</div>';
+try{const c=await ARM3D.mount(el,L,{door:open?'open':'closed',sel:item,onPick:k=>{item=k&&k===item?null:k;side();if(c3)c3.select(item)}});
+if(my!==tok){c.dispose();return}c3=c;const ld=el.querySelector('.ld');if(ld)ld.remove();$('t3').querySelector('[data-d=door]').textContent=open?'Fermer la porte':'Ouvrir la porte';
+$('cap').textContent='Fais tourner l\'armoire au doigt ou à la souris, zoome en pinçant ou à la molette. Touche un appareil pour voir son départ.'}
+catch(e){if(my!==tok)return;el.innerHTML='<div class="empty"><b>Vue 3D indisponible</b>'+esc(e.message||String(e))+'. Les vues « Porte ouverte » et « Façade » restent disponibles.</div>'}}
+$('t3').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b||!c3)return;const a=b.dataset.d;
+if(a==='door'){const o=!c3.isOpen();c3.door(o);b.textContent=o?'Fermer la porte':'Ouvrir la porte'}else if(a==='lab'){const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));c3.labels(on)}else c3.view(a)});
+function partsOf(key){const o=[];L.units.forEach(u=>{if(u.key===key)u.parts.forEach(p=>o.push(p))});return o}
+const dims=p=>p.w?Math.round(p.w)+' × '+Math.round(p.h)+' × '+Math.round(p.d)+' mm':'';
+function detail(){if(!item||!L||L.fail)return '';let h='';
+if(item==='pe'){const pe=L.pe;return '<div class="item"><h3>Barre de terre</h3><ul><li>Cuivre '+pe.bar.w+' × '+pe.bar.e+' mm = '+pe.bar.A+' mm², au moins le PE d\'arrivée ('+fS(pe.need)+' mm²).</li><li>'+pe.holes+' points de raccordement : PE d\'arrivée, PE des câbles raccordés en direct, rails des bornes PE, tresses de porte et de plaque, plus 20 % de réserve.</li><li>Tresse de porte '+pe.braid+' mm²'+(pe.doorDev?' : la porte porte des appareils (voyants, '+(L.isAM?'arrêt d\'urgence':'centrale de mesure')+').':'.')+'</li>'+(L.b.kind==='tgbt'?'<li>Elle est reliée à la borne principale de terre (MET) et, par la barrette de mesure, à la prise de terre.</li>':'<li>Elle est reliée à la barre de terre du tableau amont par le PE du câble d\'arrivée.</li>')+'</ul></div>'}
+if(item==='bus'&&L.bar)return '<div class="item"><h3>Jeu de barres</h3><ul><li>'+(L.reg==='TN-C'?3:4)+' barres cuivre '+L.bar.txt+' mm, environ '+L.bar.Iadm+' A dans l\'enveloppe, pour l\'arrivée de '+L.arr.In+' A.</li><li>'+(L.S.forme==='1'?'Forme 1 : barres non cloisonnées.':'Cloisonné : '+ARM.FORME[L.S.forme])+'</li></ul></div>';
+if(item.startsWith('arr:')){const p=partsOf(item)[0];if(!p)return '';const c=L.arr.cab;return '<div class="item"><h3>'+esc(p.tag||'')+' '+esc(p.nm)+'</h3><ul><li>Encombrement '+dims(p)+(p.mod?' ('+fS(p.mod)+' modules)':'')+'</li><li>Pertes à '+nf(L.arr.I,1)+' A : '+nf(p.loss||0,1)+' W</li>'+(item==='arr:0'&&c.cable?'<li>Câble d\'arrivée '+esc(c.cable)+' '+esc(c.from)+' ; PE '+fS(L.pe.arr)+(L.pe.arrN>1?' × '+L.pe.arrN:'')+' mm² sur la barre de terre.</li>':'')+'</ul></div>'}
+const d=L.deps.find(x=>x.key===item);
+if(d){const ps=partsOf(item),c=d.c,gl=L.glands.filter(g=>g.key===item),pe=L.peList.find(x=>x.key===item),x1=L.X1.find(x=>x.key===item);
+h='<div class="item"><h3>'+esc(d.tag)+' · '+esc(d.lab)+'</h3><ul>'+ps.filter(p=>!/^term/.test(p.ty)).map(p=>'<li>'+esc(p.nm)+' : '+dims(p)+(p.mod?' ('+fS(p.mod)+' mod.)':'')+', pertes '+nf(p.loss||0,1)+' W</li>').join('')+
+'<li>Câble '+esc(c.cable)+(gl[0]?', Ø ext. ≈ '+nf(gl[0].od,0)+' mm → presse-étoupe '+esc(gl[0].gl.m):'')+'</li>'+
+'<li>PE '+fS(pe.Spe)+' mm² ('+(pe.Spe===c.S?'égal à la phase':'phase '+fS(c.S)+' mm²')+') sur la '+esc(pe.where)+'</li>'+
+(x1?'<li>Bornier X1 : bornes '+x1.from+' à '+x1.to+'</li>':'<li>Section > 16 mm² : raccordement direct sur l\'appareil</li>')+'</ul><div class="sim"><button class="gob" data-go="fiche" data-pick="'+esc(item)+'">Fiche de calcul</button><button class="gob" data-x="focus" data-k="'+esc(item)+'">Voir dans l\'étude</button></div></div>';return h}
+const ps=partsOf(item);if(ps.length)return '<div class="item"><h3>'+esc(ps[0].nm)+'</h3><ul>'+ps.slice(0,8).map(p=>'<li>'+esc(p.nm)+' : '+dims(p)+(p.loss?', pertes '+nf(p.loss,1)+' W':'')+'</li>').join('')+(ps.length>8?'<li>… '+ps.length+' éléments</li>':'')+(L.isAM?'<li>Partie commande estimée : à remplacer par la configuration réelle.</li>':'')+'</ul></div>';
+return ''}
+function side(){const el=$('side');if(!L){el.innerHTML='';return}if(L.fail){el.innerHTML='<div class="verdict danger"><h2>Pas d\'enveloppe</h2><p>'+esc((L.notes[0]||{}).t||'')+'</p></div>';return}
+const v=verdictOf(L),E=L.E,th=L.th,nd=L.deps.length;
+const ttl=E.cells>1?E.cells+' cellules juxtaposées':E.fam==='c'?'Coffret mural':'Armoire au sol';
+el.innerHTML='<div class="verdict '+v+'"><h2>'+ttl+' '+E.H+' × '+E.W+'</h2><p>='+esc(L.b.code)+' '+esc(L.b.name)+' : '+nd+' départ'+(nd>1?'s':'')+', '+(th.need==='none'?'convection naturelle':th.need==='fan'?'ventilateur '+th.fan+' m³/h':'climatiseur '+th.clim+' W')+', IP'+L.env.ip+'.</p></div>'+
+'<div class="figs"><div><small>Enveloppe (H × L × P)</small><span class="big" style="font-size:clamp(18px,2.4vw,24px)">'+E.H+' × '+E.W+' × '+E.D+'</span></div><div><small>Réserve sur les rails</small><span class="big">'+nf(L.resReal,0)+' %</span></div><div><small>Température intérieure</small><span class="big">'+nf(th.Ti,1)+' °C</span></div><div><small>Pertes dissipées</small><span class="big">'+nf(th.Pv,0)+' W</span></div></div>'+
+detail()+
+'<div class="box"><h3>Vérifications</h3><ul class="chk">'+L.chk.map(c=>'<li class="'+(c.lvl==='ok'?'':c.lvl)+'">'+esc(c.t)+'</li>').join('')+L.notes.map(n=>'<li class="'+n.lvl+'">'+esc(n.t)+'</li>').join('')+L.est.map(t=>'<li class="info">'+esc(t)+'</li>').join('')+'</ul></div>'}
+function controls(){if(!L||L.fail&&!L.S){$('ctrls').innerHTML='';return}const S=L.S,k=L.b.kind;
+const encs=ARM.ENC.filter(e=>k!=='tgbt'||e.fam==='a');
+$('ctrls').innerHTML=BT.seg('res','Réserve de place',[[20,'20 %'],[25,'25 %'],[30,'30 %']],S.res,'Place laissée libre sur chaque rangée.')+
+BT.sel('size','Enveloppe',[['auto','Automatique : la plus petite qui convient']].concat(encs.map(e=>[e.id,e.lab])),S.size,null,'Force une taille pour voir l\'effet (place, température).')+
+BT.sel('env','Local',Object.entries(ARM.ENV).map(([id,o])=>[id,o.lab+' (IP'+o.ip+')']),S.env,null,ARM.ENV[S.env]?ARM.ENV[S.env].why:'')+
+BT.seg('Ta','Température ambiante du local',[[25,'25 °C'],[30,'30 °C'],[35,'35 °C'],[40,'40 °C'],[45,'45 °C']],S.Ta,'Moyenne d\'été autour de l\'enveloppe.')+
+BT.seg('Tmax','Température intérieure admise',[[35,'35 °C'],[40,'40 °C'],[45,'45 °C']],S.Tmax,'35 °C avec de l\'électronique sensible (automate, écran), 40 °C cas courant, 45 °C pour de l\'appareillage de puissance seul (avec déclassement).')+
+BT.sel('inst','Pose',ARM.INST.map(x=>[x[0],x[1]]),S.inst,null,'Les faces collées à un mur ou à une voisine évacuent moins de chaleur.')+
+BT.seg('forme','Forme de séparation',[['1','1'],['2a','2a'],['2b','2b'],['3b','3b'],['4b','4b']],S.forme,ARM.FORME[S.forme]||'')+
+(L.isAM?'':BT.seg('spd','Parafoudre en tête',[[1,'Oui'],[0,'Non']],S.spd?1:0,'Obligatoire selon l\'analyse du risque foudre (densité de foudroiement, ligne aérienne, paratonnerre).'))}
+const st={};
+BT.bind($('ctrls'),st,k=>{const v=st[k];if(sel===SITE){const cur=Object.assign({},setOf(SITE));cur[k]=v;snap.encl=Object.assign({},snap.encl||{},{[SITE]:cur});post({apply:[{t:'encl',board:SITE,set:{[k]:v},lab:'Réseau de terre : '+({type:'type',rho:'résistivité',L:'longueur',n:'piquets',Lp:'longueur des piquets'}[k]||k)+' = '+v}]});renderSite(k==='L');return}const id=sel,cur=Object.assign({},setOf(id));cur[k]=v;snap.encl=Object.assign({},snap.encl||{},{[id]:cur});const b=L.b;
+const labs={res:'réserve '+v+' %',size:v==='auto'?'enveloppe automatique':'enveloppe '+((ARM.ENC.find(e=>e.id===v)||{}).lab||v),env:'local '+((ARM.ENV[v]||{}).lab||v),Ta:'ambiance '+v+' °C',inst:'pose '+((ARM.INST.find(x=>x[0]===v)||[])[1]||v),forme:'forme '+v,Tmax:'température admise '+v+' °C',spd:'parafoudre '+(v?'oui':'non')};
+post({apply:[{t:'encl',board:id,set:{[k]:v},lab:'Armoire ='+b.code+' : '+labs[k]}]});render()});
+$('reset').addEventListener('click',()=>{if(!snap||!sel)return;if(sel===SITE){snap.encl=Object.assign({},snap.encl||{},{[SITE]:{}});post({apply:[{t:'encl',board:SITE,set:null,lab:'Réseau de terre : valeurs par défaut'}]});renderSite();return}const b=L&&L.b;snap.encl=Object.assign({},snap.encl||{},{[sel]:{}});post({apply:[{t:'encl',board:sel,set:null,lab:'Armoire ='+(b?b.code:'')+' : valeurs par défaut'}]});render()});
+function calc(){const el=$('calc');if(!L||L.fail){el.innerHTML='';return}const th=L.th,E=L.E,g=L.g,S=L.S,pe=L.pe,ins=th.inst;
+const nr=L.F.rows.length,lines=[];
+lines.push('<b>Taille.</b> Plaque de montage '+g.plH+' × '+(E.cells>1?E.cells+' × ':'')+g.plW+' mm ; goulottes '+g.wd+' mm sur les côtés, '+g.hd+' mm entre les rangées. Longueur utile d\'une rangée '+g.rowW+' mm, soit '+Math.floor(g.rowW/18)+' modules de 18 mm.');
+lines.push('On remplit chaque rangée à '+(100-S.res)+' % au plus (réserve '+S.res+' %) : '+nr+' rangée'+(nr>1?'s':'')+'. Hauteur occupée '+Math.round(Math.max(...L.F.used))+' mm sur '+g.plH+' mm : c\'est la plus petite enveloppe de la gamme où tout tient.');
+lines.push('<b>Échauffement.</b> Pertes : appareils '+nf(th.Pdev,0)+' W'+(th.Pbus>0.5?' + jeu de barres '+nf(th.Pbus,0)+' W':'')+' + câblage intérieur (10 %) '+nf(th.Pw,0)+' W = <b>'+nf(th.Pv,0)+' W</b>.');
+lines.push('Surface d\'échange (pose « '+esc(ins[1].toLowerCase())+' ») : A = '+ins[3]+' = '+nf(th.A,2)+' m² (H '+nf(E.H/1000,2)+', L '+nf(E.W/1000,2)+', P '+nf(E.D/1000,2)+' m).');
+lines.push('Δθ = P / (k × A) = '+nf(th.Pv,0)+' / (5,5 × '+nf(th.A,2)+') = '+nf(th.dT,1)+' K → θ intérieure = '+th.Ta+' + '+nf(th.dT,1)+' = <b>'+nf(th.Ti,1)+' °C</b> (limite '+th.Tmax+' °C en moyenne).');
+if(th.need==='fan')lines.push('Il faut évacuer Qk = P − k × A × (θmax − θa) = '+nf(th.Pv,0)+' − 5,5 × '+nf(th.A,2)+' × '+(th.Tmax-th.Ta)+' = '+nf(th.Qk,0)+' W. Débit V = 3,1 × Qk / (θmax − θa) = 3,1 × '+nf(th.Qk,0)+' / '+(th.Tmax-th.Ta)+' = '+nf(th.V,0)+' m³/h ; avec les filtres (≈ 70 % du débit libre) → <b>ventilateur '+th.fan+' m³/h</b>, aspiration en bas, sortie en haut.');
+else if(th.need==='clim')lines.push('L\'air du local est trop chaud (ou le débit trop grand) pour ventiler : puissance froide Qk = '+nf(th.Qk,0)+' W → <b>climatiseur '+th.clim+' W</b>. Il garde l\'enveloppe fermée (IP conservé).');
+else lines.push('θ intérieure ≤ '+th.Tmax+' °C : la convection naturelle suffit, pas de ventilation.');
+lines.push('<b>Terre.</b> Arrivée '+esc(L.arr.cab.cable||'—')+' : '+esc(pe.rule||'')+'. Barre de terre Cu '+pe.bar.w+' × '+pe.bar.e+' = '+pe.bar.A+' mm² ≥ '+fS(pe.need)+' mm². Chaque câble de départ amène son PE : câble « G » à âmes égales jusqu\'à 35 mm², au-delà PE ≥ S/2 (minimum NF C 15-100 : S jusqu\'à 16 mm², 16 mm² jusqu\'à 35 mm²). Porte reliée par tresse '+pe.braid+' mm², plaque et panneaux par tresse ou vis à rondelle éventail.');
+lines.push('<b>Indice de protection.</b> '+esc(L.env.lab)+' : '+esc(L.env.why)+' → IP'+L.env.ip+' et IK'+String(L.env.ik).padStart(2,'0')+' au moins.'+(th.need==='fan'&&L.env.ip>54?' Attention : un ventilateur à filtre limite l\'enveloppe à IP54.':''));
+lines.push('<b>Forme.</b> '+esc(ARM.FORME[S.forme]||''));
+el.innerHTML=lines.map(t=>'<div>'+t+'</div>').join('')}
+function tables(){const el=$('tables');if(!L||L.fail){el.innerHTML='';return}
+const nom='<div><h3>Liste du matériel</h3><div class="tw2"><table class="tbl"><thead><tr><th>Désignation</th><th>Qté</th><th>L × H × P (mm)</th><th>Repères</th></tr></thead><tbody>'+L.nom.map(o=>'<tr><td>'+esc(o.nm)+'</td><td>'+o.q+'</td><td>'+(o.w?Math.round(o.w)+' × '+Math.round(o.h)+' × '+Math.round(o.d):'')+'</td><td style="white-space:normal;text-align:left">'+esc((o.tags||[]).join(' '))+'</td></tr>').join('')+'</tbody></table></div></div>';
+const pe='<div><h3>Conducteurs de protection</h3><div class="tw2"><table class="tbl"><thead><tr><th>Départ</th><th>Phase</th><th>PE</th><th>Raccordé sur</th></tr></thead><tbody><tr><td>Arrivée '+esc(L.arr.cab.from||'')+'</td><td>'+(L.arr.cab.S?fS(L.arr.cab.S)+(L.arr.cab.n>1?' × '+L.arr.cab.n:'')+' mm²':'—')+'</td><td>'+(L.pe.arr?fS(L.pe.arr)+(L.pe.arrN>1?' × '+L.pe.arrN:'')+' mm²':'—')+'</td><td>barre de terre</td></tr>'+L.peList.map(x=>'<tr><td>'+esc(x.tag)+' '+esc(x.lab)+'</td><td>'+fS(x.S)+(x.n>1?' × '+x.n:'')+' mm²</td><td>'+fS(x.Spe)+(x.n>1?' × '+x.n:'')+' mm²</td><td>'+esc(x.where)+'</td></tr>').join('')+'<tr><td>Tresse de porte</td><td></td><td>'+L.pe.braid+' mm²</td><td>barre de terre</td></tr></tbody></table></div></div>';
+const gl='<div><h3>Entrées de câbles</h3><div class="tw2"><table class="tbl"><thead><tr><th>Câble</th><th>Ø ext. estimé</th><th>Presse-étoupe</th></tr></thead><tbody>'+L.glands.map(x=>{const d=L.deps.find(y=>y.key===x.key);return '<tr><td>'+(d?esc(d.tag)+' ':'')+esc(x.lab)+'</td><td>'+nf(x.od,0)+' mm</td><td>'+esc(x.gl.m)+(x.qty>1?' × '+x.qty:'')+'</td></tr>'}).join('')+'</tbody></table></div></div>';
+const ls=new Map();L.F.rows.forEach(r=>r.units.forEach(u=>u.parts.forEach(p=>{if(!p.loss)return;const k=p.ty==='mcb'||p.ty==='vigi'?'Disjoncteurs modulaires et blocs différentiels':p.ty==='mccb'||p.ty==='acb'?'Disjoncteurs boîtier moulé / ouverts':p.ty==='starter'?'Départs-moteurs':p.ty==='vfd'?'Variateurs de vitesse':p.ty==='fuse'||p.ty==='fsw'?'Fusibles (sectionneurs porte-fusibles, interrupteurs à fusibles)':p.ty==='isw'||p.ty==='iswm'?'Interrupteurs-sectionneurs':'Autres (parafoudre, commande, mesure…)';const o=ls.get(k)||{q:0,w:0};o.q++;o.w+=p.loss;ls.set(k,o)})));
+const th=L.th,lo='<div><h3>Pertes dissipées</h3><div class="tw2"><table class="tbl"><thead><tr><th>Appareils</th><th>Nombre</th><th>Pertes</th></tr></thead><tbody>'+[...ls.entries()].map(([k,o])=>'<tr><td>'+k+'</td><td>'+o.q+'</td><td>'+nf(o.w,1)+' W</td></tr>').join('')+(th.Pbus>0.5?'<tr><td>Jeu de barres</td><td></td><td>'+nf(th.Pbus,1)+' W</td></tr>':'')+'<tr><td>Câblage intérieur (10 %)</td><td></td><td>'+nf(th.Pw,1)+' W</td></tr><tr class="t"><td>Total</td><td></td><td>'+nf(th.Pv,0)+' W</td></tr></tbody></table></div></div>';
+el.innerHTML=nom+pe+gl+lo}
+let SL=null;
+function renderSite(keep){document.body.classList.add('site');$('seth').textContent='Prise de terre du site';$('t3').hidden=true;$('zm').hidden=false;drop3();$('draw').classList.remove('d3');
+SL=ARM.site(snap,setOf(SITE));if(!SL){$('draw').innerHTML='';return}const D=ARM.drawSite(SL);$('draw').innerHTML=ARM.svg(D,item);$('draw').style.setProperty('--z',zoom);
+$('cap').textContent='Touche un tableau pour ouvrir son armoire, une masse pour voir son départ.';side2();const typing=document.activeElement&&document.activeElement.id==='c-L'&&$('ctrls').contains(document.activeElement);if(!keep&&!typing)ctrlSite();calcSite();tablesSite()}
+function side2(){const S=SL;if(!S)return;const v=S.chk.some(c=>c.lvl==='err')?'danger':S.chk.some(c=>c.lvl==='warn')?'warn':'';
+$('side').innerHTML='<div class="verdict '+v+'"><h2>Prise de terre ≈ '+nf(S.R,1)+' Ω</h2><p>'+esc(ARM.ETYPE[S.s.type])+' dans un sol de '+nf(S.s.rho)+' Ω·m ; régime '+esc(S.reg)+'.</p></div>'+
+'<div class="figs"><div><small>Résistance de la prise de terre</small><span class="big">'+nf(S.R,1)+' Ω</span></div><div><small>'+(S.reg==='TT'?'RA maximale (50 V / IΔn)':'Conducteur de terre')+'</small><span class="big">'+(S.reg==='TT'?nf(S.RAmax,0)+' Ω':'25 mm²')+'</span></div><div><small>Liaisons équipotentielles</small><span class="big">'+S.LEP+' mm²</span></div><div><small>Plus gros PE</small><span class="big">'+fS(S.PEmax)+' mm²</span></div></div>'+
+(item==='met'?'<div class="item"><h3>Borne principale de terre (MET)</h3><ul><li>Point de rencontre de toutes les terres : conducteur de terre (vers la prise de terre), PE du TGBT et donc de toute l\'installation, liaisons équipotentielles principales.</li><li>Placée près du TGBT, accessible ; la barrette de mesure permet d\'ouvrir la liaison pour mesurer la prise de terre.</li></ul></div>':'')+
+(S.reg==='TT'&&Math.abs(S.R-S.raP)>0.05?'<div class="item"><h3>Mettre à jour le projet</h3><ul><li>Les calculs du projet utilisent RA = '+nf(S.raP,1)+' Ω (choix des différentiels).</li></ul><div class="sim"><button class="gob2" data-x="ra">Appliquer RA = '+nf(S.R,1)+' Ω au projet</button></div></div>':'')+
+'<div class="box"><h3>Vérifications</h3><ul class="chk">'+S.chk.map(c=>'<li class="'+(c.lvl==='ok'?'':c.lvl)+'">'+esc(c.t)+'</li>').join('')+'</ul></div>'}
+function ctrlSite(){const s=SL.s;let h2=BT.seg('type','Prise de terre',Object.entries(ARM.ETYPE).map(([k,v])=>[k,v]),s.type,'La boucle à fond de fouille se pose dans les fondations à la construction : c\'est la meilleure solution.')+
+BT.sel('rho','Nature du sol (résistivité)',ARM.RHO.map(r=>[r[0],r[1]+' ≈ '+r[0]+' Ω·m']),s.rho,null,'Valeurs moyennes ; la résistivité varie avec l\'humidité et la saison.');
+if(s.type==='piquets')h2+=BT.seg('n','Nombre de piquets',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[6,'6']],s.n,'Espacés d\'au moins leur longueur, reliés entre eux.')+BT.seg('Lp','Longueur d\'un piquet',[[1,'1 m'],[2,'2 m'],[3,'3 m'],[5,'5 m']],s.Lp,'');
+else h2+=BT.num('L','Longueur du conducteur enfoui',s.L,'m',10,2000,5,s.type==='boucle'?'En général le périmètre du bâtiment.':'Longueur de la tranchée.');
+$('ctrls').innerHTML=h2}
+function calcSite(){const S=SL,l=[];l.push('<b>Prise de terre.</b> '+S.form.filter(Boolean).join(' ; ')+'.');
+if(S.reg==='TT')l.push('<b>Condition TT.</b> Le défaut d\'isolement passe par la terre : RA × IΔn ≤ 50 V. Avec un différentiel de '+nf(S.Idn*1000,0)+' mA au plus, RA ≤ 50 / '+nf(S.Idn,2)+' = '+nf(S.RAmax,0)+' Ω. Ici RA ≈ '+nf(S.R,1)+' Ω : '+(S.R<=S.RAmax?'condition respectée.':'il faut améliorer la prise de terre ou des différentiels plus sensibles.'));
+else if(S.reg==='IT')l.push('<b>IT.</b> Le neutre est isolé (ou relié par une impédance) : le premier défaut ne coupe pas, il est signalé par le CPI. Les masses sont interconnectées par le PE ; au second défaut, on se ramène au cas TN (ou TT si masses séparées).');
+else l.push('<b>'+esc(S.reg)+'.</b> Les masses sont reliées au neutre du transformateur par le PE (ou le PEN en TN-C) : un défaut franc devient un court-circuit, coupé par le disjoncteur. C\'est la continuité et la section des PE qui comptent ; la prise de terre fixe le potentiel de l\'ensemble par rapport au sol.');
+l.push('<b>Conducteur de terre.</b> De la borne principale de terre (MET) à la prise de terre, en passant par la barrette de mesure : Cu nu 25 mm² s\'il est enterré sans protection contre la corrosion (16 mm² s\'il est protégé).');
+l.push('<b>Liaisons équipotentielles principales.</b> Section ≥ moitié du plus gros PE de l\'installation ('+fS(S.PEmax)+' mm²), au moins 6 mm², limitée à 25 mm² en cuivre → '+S.LEP+' mm². Elles relient à la MET les canalisations métalliques qui entrent dans le bâtiment (eau, gaz), la charpente et les chemins de câbles.');
+l.push('<b>PE des tableaux.</b> Chaque câble d\'alimentation de tableau amène son PE jusqu\'à la barre de terre du tableau ; chaque départ amène celui du récepteur jusqu\'à sa masse. Les sections sont dans le tableau ci-dessous.');
+$('calc').innerHTML=l.map(t=>'<div>'+t+'</div>').join('')}
+function tablesSite(){const S=SL;const rows=[['Conducteur de terre (MET → barrette → prise de terre)','Cu nu 25 mm²','NF C 15-100, conducteur enterré'],['Prise de terre : '+ARM.ETYPE[S.s.type].toLowerCase(),S.s.type==='piquets'?S.s.n+' × '+nf(S.s.Lp)+' m':'Cu nu 25 mm², '+nf(S.s.L)+' m','R ≈ '+nf(S.R,1)+' Ω'],['Liaisons équipotentielles principales (eau, gaz, charpente)',S.LEP+' mm²','≥ PE max / 2, entre 6 et 25 mm²'],['Chemins de câbles','Cu nu 25 mm² sur tout le parcours','relié à chaque tronçon et à la MET'],['PE de la liaison -W0 (transformateur → TGBT)',fS(S.pe0)+' mm²',S.lk.cable||'']].concat(S.feeds.map(f=>['PE ='+f.parentCode+' → ='+f.code+' '+f.name,fS(f.pe)+(f.n>1?' × '+f.n:'')+' mm²','câble '+f.cable]));
+$('tables').innerHTML='<div><h3>Liaisons à la terre</h3><div class="tw2"><table class="tbl"><thead><tr><th>Liaison</th><th>Section</th><th>Justification</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td style="white-space:normal">'+esc(r[2])+'</td></tr>').join('')+'</tbody></table></div></div>'+
+'<div><h3>Contrôles à la mise en service</h3><ul><li>Mesure de la prise de terre à la barrette de mesure (méthode des piquets ou pince de terre).</li><li>Continuité des conducteurs de protection et des liaisons équipotentielles, de chaque masse jusqu\'à la MET.</li><li>Essai des différentiels'+(S.reg==='IT'?' et du contrôleur permanent d\'isolement':'')+'.</li><li>Repérage vert-jaune de tous les conducteurs de protection, étiquette « ne pas déconnecter » sur la barrette.</li></ul></div>'}
+window.addEventListener('message',e=>{const d=e.data;if(!d||typeof d!=='object')return;
+if(d.pick){const B=boards();if(B.some(b=>b.id===d.pick)){sel=d.pick;item=null}else{const b=B.find(x=>x.deps.some(y=>y.key===d.pick));if(b){sel=b.id;item=d.pick}}LS.set('atelierbt-ps-armoires',sel);if(snap)render();window.scrollTo({top:0});return}
+if(d.snap){snap=d.snap;render()}});
+render();post({needSnap:true});
+}
+</script>
+</body>
+</html>

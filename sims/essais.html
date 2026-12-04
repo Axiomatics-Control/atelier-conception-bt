@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essais et vérification initiale</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+[hidden]{display:none!important}
+.fnav{padding-top:0;padding-bottom:0;position:sticky;top:0;z-index:5;background:var(--bg)}
+.fbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;border:1px solid var(--line);border-left:5px solid var(--n);border-radius:10px;padding:10px 12px;background:var(--panel);margin:10px 0}
+.fbar select{flex:1 1 14em;min-height:44px;font-size:15px;max-width:100%}
+.gob,.gob2{min-height:44px;padding:0 14px;border:1px solid var(--n);border-radius:8px;background:transparent;color:var(--n);font-weight:600;font-size:14px}.gob2{background:var(--n);color:#fff}
+.empty{padding:28px 18px;text-align:center;color:var(--mute)}.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.tt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tt th,.tt td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tt thead th{font-size:12px;color:var(--mute);font-weight:600;position:sticky;top:0;background:var(--sheet)}
+.tt tr.bh td{background:var(--panel);font-weight:700}
+.tt td small,.tt th small{display:block;color:var(--mute);font-size:12px;font-weight:500}
+#ra input{width:8em;min-height:44px;font-size:16px;text-align:right;padding:0 8px}
+.tt input{width:6.2em;min-height:40px;font-size:15px;text-align:right;padding:0 6px}
+.tt .ok{color:var(--ok);font-weight:700}.tt .ko{color:var(--fault);font-weight:700}.tt .na{color:var(--mute)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--sheet)}
+.cl{display:grid;gap:6px;padding-left:20px;margin:6px 0}
+.sumg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+@media(max-width:700px){.stack2 thead{display:none}.stack2 tr{display:grid;grid-template-columns:1fr 1fr;padding:8px 0;border-bottom:1px solid var(--line)}.stack2 td{border:0;padding:3px 4px}.stack2 tr.bh{display:block}.stack2 td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--mute)}}
+</style>
+</head>
+<body data-tab="essais">
+<header class="band"><div class="wrap">
+<h1>Essais et vérification initiale</h1>
+<p class="lede">Avant de mettre en service, on mesure : continuité des conducteurs de protection, isolement, impédance de boucle de défaut, déclenchement des différentiels, prise de terre. L'onglet calcule pour chaque départ de ton projet la valeur à obtenir ; tu saisis tes mesures, il dit si c'est conforme et prépare le procès-verbal.</p>
+</div></header>
+<section class="band fnav" aria-label="Choix du tableau"><div class="wrap"><div class="fbar" id="fbar"></div></div></section>
+<main class="band" style="padding-top:0"><div class="wrap" style="display:grid;gap:18px">
+<div id="sum"></div>
+<div class="box" id="ra"></div>
+<div class="tw" id="tab"></div>
+<div class="learn">
+<div><h2>Avant la mise sous tension</h2><ul class="cl">
+<li>Examen visuel : appareils conformes au schéma, repérage des câbles et des bornes, serrages au couple, plastrons et obturateurs en place.</li>
+<li>Continuité des conducteurs de protection et des liaisons équipotentielles, de chaque masse jusqu'à la borne principale de terre (ohmmètre, courant ≥ 0,2 A).</li>
+<li>Résistance d'isolement entre conducteurs actifs reliés ensemble et la terre, récepteurs débranchés : 500 V continu, au moins 1 MΩ pour un circuit 230/400 V.</li>
+<li>Mesure de la prise de terre à la barrette de mesure (méthode des piquets ou pince de terre).</li>
+<li>Vérification de la polarité et de l'ordre des phases.</li>
+</ul></div>
+<div><h2>Sous tension</h2><ul class="cl">
+<li>Impédance de boucle de défaut Zs (régimes TN et IT) : la valeur mesurée doit rester sous 2/3 de U0 / Ia, la marge couvrant l'échauffement des câbles en service.</li>
+<li>Différentiels : déclenchement entre IΔn / 2 et IΔn ; temps à IΔn ≤ 300 ms (type général), entre 130 et 500 ms (type S).</li>
+<li>Essais fonctionnels : arrêts d'urgence, verrouillages, sens de rotation des moteurs, voyants, sectionneurs cadenassables.</li>
+<li>Après quelques heures en charge : thermographie des tableaux (points chauds aux connexions).</li>
+</ul></div>
+</div>
+<details><summary>Hypothèses et références</summary><ul>
+<li>Valeurs attendues calculées à partir de l'étude : R du PE = ρ × L / S PE avec ρ = 0,0185 Ω·mm²/m (cuivre à 20 °C, mesure à froid).</li>
+<li>Zs max = 2/3 × 230 V / Im, Im étant le seuil magnétique retenu par l'étude (méthode de vérification de l'IEC 60364-6, annexe informative).</li>
+<li>Guide UTE C 15-105 (D.6) : en TN et IT, on peut aussi vérifier la protection en mesurant la résistance des conducteurs de protection entre chaque masse et la liaison équipotentielle la plus proche, à comparer à U0 / (2 Ia) pour l'appareil (par exemple 1,15 Ω pour un disjoncteur courbe C de 10 A sous 230 V). Si les calculs ont été faits par une note vérifiée ou un logiciel, une simple continuité de 2 Ω au plus suffit.</li>
+<li>Isolement : seuils de l'IEC 60364-6 (≥ 1 MΩ sous 500 V CC pour un circuit jusqu'à 500 V) ; vérifie l'édition de la NF C 15-100 que tu appliques, les anciennes éditions demandaient 0,5 MΩ.</li>
+<li>Le procès-verbal exporté est un support de travail : la vérification initiale réglementaire est faite par un organisme ou une personne compétente.</li>
+</ul></details>
+<nav class="nextnav" id="nextnav"></nav>
+</div></main>
+<script src="../shared.js"></script>
+<script src="../libs/xlsx.full.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),esc=BT.esc,nf=BT.nf,NB=BT.NB;
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let snap=null,fb=LS.get('atelierbt-pb-essais')||'all';const inFrame=window.parent!==window,post=m=>{if(inFrame)window.parent.postMessage(m,'*')};
+const TV=()=>(snap&&snap.tests)||{};
+const num=s=>{const v=parseFloat(String(s).replace(/\s/g,'').replace(',','.'));return isFinite(v)?v:null};
+function rows(){if(!snap||snap.empty)return[];const C=snap.calc,o=[];snap.boards.forEach(b=>{if(b.kind==='tr')return;b.deps.forEach(d=>{const c=C.deps[d.key];if(!c||c.spare)return;
+const Spe=c.Spe||(c.S<=35?c.S:c.S/(c.m||2)),rpe=0.01851*(c.L||0)/((c.n||1)*(Spe===50?47.5:Spe)),zs=snap.opts.regime==='TT'?null:2/3*230/c.Im,ddr=c.ddr||0;
+o.push({b,d,c,key:d.key,rpe,zs,ddr,S:!!c.ddrS})})});return o}
+function judge(r,t){const res={};const v=f=>num(t[f]);
+if(v('rpe')!=null)res.rpe=v('rpe')<=2*r.rpe+0.1?'ok':'ko';
+if(v('iso')!=null)res.iso=v('iso')>=1?'ok':'ko';
+if(v('zs')!=null&&r.zs!=null)res.zs=v('zs')<=r.zs?'ok':'ko';
+if(v('tddr')!=null&&r.ddr)res.tddr=r.S?(v('tddr')>=130&&v('tddr')<=500?'ok':'ko'):(v('tddr')<=300?'ok':'ko');return res}
+function bar(){const el=$('fbar');if(!snap||snap.empty){el.innerHTML='<span style="flex:1">Pas encore de projet calculé : charge l\'exemple ou crée ton projet dans « Étude de projet ».</span>';return}
+const B=snap.boards.filter(b=>b.kind!=='tr');if(fb!=='all'&&!B.some(b=>b.id===fb))fb='all';
+el.innerHTML='<select id="bsel" aria-label="Tableau"><option value="all">Tous les tableaux</option>'+B.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===fb?' selected':'')+'>='+esc(b.code)+' · '+esc(b.name)+'</option>').join('')+'</select><button class="gob2" data-x="xls">Procès-verbal Excel</button>'}
+$('fbar').addEventListener('change',e=>{if(e.target.id==='bsel'){fb=e.target.value;LS.set('atelierbt-pb-essais',fb);render()}});
+function render(){bar();if(!snap||snap.empty){$('tab').innerHTML='<div class="empty"><b>Pas de projet calculé</b>Les valeurs à obtenir se calculent à partir de ton étude.<div style="margin-top:12px"><button class="gob2" data-x="demo">Charger l\'exemple d\'usine</button></div></div>';$('sum').innerHTML='';$('ra').innerHTML='';return}
+const R=rows(),T=TV(),rg=snap.opts.regime;let nM=0,nOk=0,nKo=0;
+const vis=R.filter(r=>fb==='all'||r.b.id===fb);let cur=null,h='<table class="tt stack2"><thead><tr><th>Départ</th><th>Câble</th><th>Continuité PE<small>R attendue</small></th><th>Isolement<small>≥ 1 MΩ sous 500 V</small></th><th>Boucle Zs<small>'+(rg==='TT'?'non applicable en TT':'Zs max = 2/3 U0 / Im')+'</small></th><th>Différentiel<small>temps à IΔn</small></th></tr></thead><tbody>';
+const inp=(k,f,v,ph)=>'<input inputmode="decimal" data-k="'+esc(k)+'" data-f="'+f+'" value="'+esc(v==null?'':v)+'" placeholder="'+(ph||'')+'" aria-label="'+f+'">';
+const st=(j,f)=>j[f]?'<span class="'+j[f]+'">'+(j[f]==='ok'?'✓ conforme':'✕ non conforme')+'</span>':'';
+R.forEach(r=>{const t=T[r.key]||{},j=judge(r,t);Object.values(j).forEach(x=>{nM++;if(x==='ok')nOk++;else nKo++})});
+vis.forEach(r=>{if(r.b!==cur){cur=r.b;h+='<tr class="bh"><td colspan="6">='+esc(r.b.code)+' · '+esc(r.b.name)+'</td></tr>'}const t=T[r.key]||{},j=judge(r,t);
+h+='<tr><td data-l="Départ"><b>'+esc(r.d.tag)+'</b> '+esc(r.d.kind==='board'?'='+r.d.label:r.d.label)+'<small>'+esc(r.c.dev)+'</small></td><td data-l="Câble">'+esc(r.c.cable)+'<small>'+nf(r.c.L||0,0)+' m</small></td>'
++'<td data-l="Continuité PE (Ω)">'+inp(r.key,'rpe',t.rpe,'Ω')+'<small>≈ '+nf(r.rpe,3)+' Ω</small>'+st(j,'rpe')+'</td>'
++'<td data-l="Isolement (MΩ)">'+inp(r.key,'iso',t.iso,'MΩ')+st(j,'iso')+'</td>'
++'<td data-l="Zs (Ω)">'+(r.zs!=null?inp(r.key,'zs',t.zs,'Ω')+'<small>≤ '+nf(r.zs,3)+' Ω</small>'+st(j,'zs'):'<span class="na">—</span>')+'</td>'
++'<td data-l="Différentiel (ms)">'+(r.ddr?inp(r.key,'tddr',t.tddr,'ms')+'<small>'+(r.ddr>=1000?nf(r.ddr/1000)+' A':r.ddr+' mA')+(r.S?' S : 130 à 500 ms':' : ≤ 300 ms')+'</small>'+st(j,'tddr'):'<span class="na">pas de différentiel</span>')+'</td></tr>'});
+$('tab').innerHTML=h+'</tbody></table>';
+const ddrs=R.filter(r=>r.ddr).map(r=>r.ddr),Idn=ddrs.length?Math.max(...ddrs)/1000:0,RAmax=Idn?50/Idn:null,tr=T.__site||{},ra=num(tr.ra);
+$('ra').innerHTML='<h3>Prise de terre (mesure à la barrette)</h3><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">'+inp('__site','ra',tr.ra,'Ω')+'<span>'+(rg==='TT'?'RA ≤ 50 V / IΔn = '+(RAmax?nf(RAmax,0)+' Ω (plus grand différentiel : '+nf(Idn*1000,0)+' mA)':'—'):'En '+esc(rg)+', pas de seuil normatif : compare avec la valeur calculée dans « Armoires › Réseau de terre du site » et note-la au procès-verbal.')+'</span>'+(ra!=null&&rg==='TT'&&RAmax?(ra<=RAmax?'<span class="ok" style="color:var(--ok);font-weight:700">✓ conforme</span>':'<span style="color:var(--fault);font-weight:700">✕ non conforme</span>'):'')+'</div>';
+$('sum').innerHTML='<div class="figs" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))"><div><small>Départs à contrôler</small><span class="big">'+R.length+'</span></div><div><small>Mesures saisies</small><span class="big">'+nM+'</span></div><div><small>Conformes</small><span class="big" style="color:var(--ok)">'+nOk+'</span></div><div><small>Non conformes</small><span class="big" style="color:'+(nKo?'var(--fault)':'var(--ink)')+'">'+nKo+'</span></div></div>'}
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches('input[data-f]'))return;const k=t.dataset.k,f=t.dataset.f,v=t.value.trim();snap.tests=Object.assign({},snap.tests||{});const o=Object.assign({},snap.tests[k]||{});if(v)o[f]=v;else delete o[f];snap.tests[k]=o;
+post({apply:[{t:'test',key:k,f,v}]});const y=window.scrollY;render();window.scrollTo(0,y)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;if(b.dataset.x==='demo'){post({demo:true});return}if(b.dataset.x==='xls')exportXls()});
+async function exportXls(){const X=window.XLSX;if(!X||!snap)return;const R=rows(),T=TV(),rg=snap.opts.regime;
+const head=[['Procès-verbal d\'essais · '+(snap.name||'')],['Client',snap.doc&&snap.doc.client||'','Site',snap.doc&&snap.doc.site||''],['Régime de neutre',rg,'Date des essais',''],['Appareils de mesure (marque, n° de série, date d\'étalonnage)',''],['Opérateur','','Signature',''],[]];
+const cols=['Tableau','Départ','Désignation','Protection','IΔn','Câble','L (m)','R PE attendue (Ω)','R PE mesurée (Ω)','Continuité','Isolement mesuré (MΩ)','Isolement','Zs max (Ω)','Zs mesurée (Ω)','Boucle','t différentiel max (ms)','t mesuré (ms)','Différentiel','Observations'];
+const data=head.concat([cols]);const r0=data.length;
+R.forEach((r,i)=>{const t=T[r.key]||{},n=r0+i+1,c=(L)=>L+n;data.push(['='+r.b.code,r.d.tag,r.d.kind==='board'?'='+r.d.label+' '+(r.d.name||''):r.d.label+' '+(r.d.name||''),r.c.dev,r.ddr?(r.ddr>=1000?r.ddr/1000+' A':r.ddr+' mA')+(r.S?' S':''):'',r.c.cable,Math.round(r.c.L||0),+r.rpe.toFixed(3),num(t.rpe)==null?'':num(t.rpe),{f:'IF('+c('I')+'="","",IF('+c('I')+'<=2*'+c('H')+'+0.1,"conforme","NON CONFORME"))'},num(t.iso)==null?'':num(t.iso),{f:'IF('+c('K')+'="","",IF('+c('K')+'>=1,"conforme","NON CONFORME"))'},r.zs!=null?+r.zs.toFixed(3):'',num(t.zs)==null?'':num(t.zs),r.zs!=null?{f:'IF('+c('N')+'="","",IF('+c('N')+'<='+c('M')+',"conforme","NON CONFORME"))'}:'',r.ddr?(r.S?500:300):'',num(t.tddr)==null?'':num(t.tddr),r.ddr?{f:'IF('+c('Q')+'="","",IF('+c('Q')+'<='+c('P')+(r.S?',IF('+c('Q')+'>=130,"conforme","NON CONFORME")':',"conforme"')+',"NON CONFORME"))'}:'',''])});
+const tr=T.__site||{};data.push([],['Prise de terre mesurée (Ω)',num(tr.ra)==null?'':num(tr.ra)],['Examen visuel, ordre des phases, essais fonctionnels (AU, verrouillages, sens de rotation)','']);
+const ws=X.utils.aoa_to_sheet(data);ws['!cols']=[{wch:9},{wch:7},{wch:34},{wch:24},{wch:9},{wch:16},{wch:7},{wch:12},{wch:12},{wch:15},{wch:12},{wch:15},{wch:10},{wch:12},{wch:15},{wch:12},{wch:11},{wch:15},{wch:24}];
+const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Essais');const buf=X.write(wb,{bookType:'xlsx',type:'array'});
+const name=String(snap.name||'projet').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-pv-essais.xlsx';
+if(inFrame)post({save:{filename:name,data:new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));a.download=name;a.click()}}
+window.addEventListener('message',e=>{const d=e.data;if(d&&typeof d==='object'&&d.snap){const ae=document.activeElement;if(ae&&ae.matches&&ae.matches('input[data-f]')){snap=Object.assign({},d.snap,{tests:Object.assign({},d.snap.tests,snap&&snap.tests)});return}snap=d.snap;render()}});
+render();post({needSnap:true});
+}
+</script>
+</body>
+</html>

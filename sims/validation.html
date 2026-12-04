@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validation du calcul</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+[hidden]{display:none!important}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0 4px}
+.sum div{border-top:3px solid var(--ink);padding-top:6px}.sum small{display:block;color:var(--mute);font-size:13px}.sum b{font-size:28px;font-variant-numeric:tabular-nums}
+.sum .ok{border-color:var(--ok)}.sum .ex{border-color:var(--warn)}.sum .ko{border-color:var(--fault)}
+.grp{margin:22px 0 0}.grp h2{margin:0 0 2px;font-size:20px}.grp p.r{margin:0 0 8px;color:var(--mute);font-size:14px}
+.vt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.vt th,.vt td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+.vt th:first-child,.vt td:first-child{text-align:left}.vt th{color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink)}
+.vt td.ref{text-align:left;color:var(--mute);white-space:nowrap}
+.vt td.v{white-space:nowrap;font-weight:700}.vt td.v.ok{color:var(--ok)}.vt td.v.expl{color:var(--warn)}.vt td.v.ko{color:var(--fault)}
+.vt tr.note td{border-bottom:1px solid var(--line);color:var(--mute);font-size:13px;text-align:left;padding-top:0}
+@media (max-width:640px){.vt thead{display:none}.vt tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line)}.vt td{border:0;padding:0;text-align:left}.vt td:first-child{grid-column:1/-1;font-weight:600}.vt td.ref{grid-column:1/-1}.vt td[data-l]::before{content:attr(data-l) ' ';color:var(--mute);font-weight:400}.vt tr.note{display:block;border:0;padding:0 0 8px}.vt tr.note td{font-weight:400}}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.gob{min-height:44px;padding:0 14px;border:1px solid var(--n);border-radius:8px;background:transparent;color:var(--n);font-weight:600;font-size:14px}
+</style>
+</head>
+<body data-tab="validation">
+<header class="band"><div class="wrap">
+<h1>Validation du calcul sur le guide UTE C 15-105</h1>
+<p class="lede">Le moteur de calcul du logiciel est confronté aux valeurs chiffrées du guide : tableaux de transformateurs, courants de court-circuit, longueurs maximales, chutes de tension, courants admissibles, et exemples rédigés recalculés par le même moteur que l'étude de projet. Les tests tournent à chaque ouverture de l'onglet.</p>
+</div></header>
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="verdict" id="verdict"></div>
+<div class="sum" id="sum"></div>
+<div class="ctl"><button class="gob" id="again">Relancer les tests</button><label class="tg" style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="onlyex" style="width:20px;height:20px"> Afficher seulement les écarts</label><button class="gob" id="csv">Exporter les résultats (CSV)</button></div>
+<div id="out"></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap learn">
+<div><h2>Comment lire ces résultats</h2><ul>
+<li>Conforme : la valeur du logiciel retombe sur celle du guide, à l'arrondi près de ses tableaux (dernier chiffre affiché) ou à moins de 0,5 % (1 à 2 % pour les tableaux lus sur des longueurs ou des valeurs arrondies).</li>
+<li>Écart expliqué : le logiciel suit volontairement un paramètre plus récent ou plus précis que le guide pratique, la raison est donnée sous la ligne. Ces écarts vont dans le sens de la sécurité.</li>
+<li>Non conforme : un écart sans explication. C'est un défaut du logiciel à corriger.</li>
+<li>Les exemples rédigés passent par le vrai moteur de l'étude (même code que l'onglet Étude de projet), sur un projet minimal d'un tableau et d'un départ.</li>
+</ul></div>
+<div><h2>Ce que la validation ne couvre pas</h2><ul>
+<li>Les fusibles, l'aluminium et les câbles unipolaires en trèfle : le logiciel ne les traite pas encore dans l'étude.</li>
+<li>Le courant de défaut par la méthode des impédances sur un projet complet : le guide ne donne pas d'exemple chiffré de bout en bout. Une comparaison avec un logiciel ayant un avis technique de l'UTE (Ecodial, Caneco…) reste la vérification de référence.</li>
+<li>Les éditions : le guide de juillet 2003 s'appuie sur la NF C 15-100 de 2002.</li>
+</ul></div></div>
+<div class="wrap"><nav class="nextnav" id="nextnav"></nav></div>
+</section>
+<script src="../shared.js"></script>
+<script src="calc.js"></script>
+<script src="validation.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),esc=BT.esc,nf=BT.nf;let RES=null;
+const fv=(v,r)=>{const d=r.dec==null?2:Math.min(3,Math.max(r.dec,v!==0&&Math.abs(v)<1?3:r.dec+1));return nf(v,d)};
+const VL={ok:'✓ conforme',expl:'≈ écart expliqué',ko:'✕ non conforme'};
+function render(){const only=$('onlyex').checked,R=RES;
+$('verdict').className='verdict '+(R.ko?'danger':R.ex?'warn':'ok');
+$('verdict').innerHTML='<h2>'+(R.ko?R.ko+' résultat'+(R.ko>1?'s':'')+' non conforme'+(R.ko>1?'s':''):R.ok+' résultats conformes sur '+R.n)+'</h2><p>'+(R.ko?'Le moteur s\'écarte du guide sans explication sur ces points : ils sont signalés en rouge ci-dessous.':'Le moteur retrouve les valeurs du guide UTE C 15-105. '+R.ex+' écart'+(R.ex>1?'s':'')+' viennent d\'un choix assumé (résistivité de l\'UTE C 15-500), expliqué sous chaque ligne.')+'</p>';
+$('sum').innerHTML='<div><small>Cas testés</small><b>'+R.n+'</b></div><div class="ok"><small>Conformes</small><b>'+R.ok+'</b></div><div class="ex"><small>Écarts expliqués</small><b>'+R.ex+'</b></div><div class="ko"><small>Non conformes</small><b>'+R.ko+'</b></div>';
+$('out').innerHTML=R.groups.map(g=>{const rows=g.rows.filter(r=>!only||r.v!=='ok'||r.round);if(!rows.length)return '';
+return '<section class="grp"><h2>'+esc(g.title)+'</h2><p class="r">'+esc(g.ref)+'</p><table class="vt"><thead><tr><th>Cas</th><th>Réf.</th><th>Guide</th><th>Logiciel</th><th>Écart</th><th>Verdict</th></tr></thead><tbody>'+
+rows.map(r=>'<tr><td>'+esc(r.lab)+'</td><td class="ref">'+esc(r.ref)+'</td><td data-l="Guide">'+fv(r.g,{dec:r.dec})+(r.u?' '+r.u:'')+'</td><td data-l="Logiciel">'+fv(r.c,r)+(r.u?' '+r.u:'')+'</td><td data-l="Écart">'+(r.ecart>=0?'+':'')+nf(r.ecart*100,1)+' %</td><td class="v '+r.v+'">'+VL[r.v]+(r.round?' (arrondi du guide)':'')+'</td></tr>'+((r.v==='expl'&&r.expl)||r.note?'<tr class="note"><td colspan="6">'+esc(r.v==='expl'&&r.expl?r.expl:r.note)+'</td></tr>':'')).join('')+'</tbody></table></section>'}).join('')}
+function go(){try{RES=VAL.run()}catch(e){$('verdict').className='verdict danger';$('verdict').innerHTML='<h2>Les tests n\'ont pas pu tourner</h2><p>'+esc(e.message||String(e))+'</p>';return}render()}
+$('again').addEventListener('click',go);$('onlyex').addEventListener('change',()=>RES&&render());
+$('csv').addEventListener('click',()=>{if(!RES)return;const q=v=>'"'+String(v).replace(/"/g,'""')+'"',L=[['Groupe','Cas','Référence UTE C 15-105','Valeur du guide','Valeur du logiciel','Unité','Écart (%)','Verdict','Explication'].map(q).join(';')];
+RES.groups.forEach(g=>g.rows.forEach(r=>L.push([g.title,r.lab,r.ref,String(r.g).replace('.',','),(Math.round(r.c*1000)/1000).toString().replace('.',','),r.u||'',(Math.round(r.ecart*1000)/10).toString().replace('.',','),VL[r.v],r.v==='expl'?r.expl:(r.note||'')].map(q).join(';'))));
+const blob=new Blob(['﻿'+L.join('\r\n')],{type:'text/csv'}),name='validation-ute-c15-105.csv';if(window.parent!==window)window.parent.postMessage({save:{filename:name,data:blob}},'*');else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}});
+go();
+}
+</script>
+</body>
+</html>

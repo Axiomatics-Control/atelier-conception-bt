@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Méthodes de calcul</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+[hidden]{display:none!important}
+.fig{min-height:0;height:auto}
+.mt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.mt th,.mt td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+.mt th:first-child,.mt td:first-child{text-align:left}
+.mt thead th{font-weight:600;color:var(--mute);border-bottom:2px solid var(--ink)}
+.tw{overflow-x:auto}
+.lm td.ok{color:inherit}.lm td.na{color:var(--mute)}.lm th.sel,.lm td.sel{background:color-mix(in srgb,var(--n) 10%,transparent)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel)}
+.card h3{margin:0 0 4px;font-size:16px}.card p{margin:0 0 6px;font-size:13px;color:var(--mute)}
+.card .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}.card .d{font-size:13px;color:var(--mute)}
+.card.ref{border-color:var(--n)}
+</style>
+</head>
+<body data-tab="methodes">
+<header class="band"><div class="wrap">
+<h1>Méthodes de calcul : impédances, composition, conventionnelle</h1>
+<p class="lede">Le guide UTE C 15-105 propose trois façons de calculer les courants de court-circuit et de défaut. Le guide UTE C 15-500 fixe les paramètres que doivent suivre les logiciels. Compare les trois méthodes sur un même circuit pour voir ce que chacune suppose et ce qu'elle donne.</p>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap main">
+<section class="sheet" aria-label="Comparaison des méthodes">
+<div class="fig" id="fig"><svg id="svg" role="img" aria-label="Résultats des trois méthodes"></svg></div>
+<p class="cap" id="cap"></p>
+</section>
+<section class="res">
+<div class="verdict" id="verdict"></div>
+<div class="figs" id="figs"></div>
+<div class="box"><h3>Le calcul</h3><div class="calc" id="calc"></div></div>
+</section>
+</div></main>
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="cards" id="cards"></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="tools"><h2 style="margin:0">Paramètres du circuit</h2><button class="ghost" id="reset">Réinitialiser</button></div>
+<div class="ctrls" id="ctrls"></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Longueurs maximales protégées</h2>
+<p class="note" style="margin-top:0">La logique des tableaux de longueurs maximales de l'UTE C 15-105, recalculée par la formule de la méthode conventionnelle : L = 0,8 × U0 × S / (ρ1 × (1 + m) × Ia), avec ρ1 = 0,023 Ω·mm²/m et Ia le courant qui fait déclencher l'appareil instantanément. Les longueurs servent à la fois pour la protection contre les courts-circuits (neutre de même section) et pour la protection des personnes en TN (PE de section S / m).</p>
+<div class="ctrls" id="ctrls2"></div>
+<div class="tw"><table class="mt lm" id="lmax"></table></div>
+<p class="note" id="lmnote"></p>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Quelle valeur pour quel calcul</h2>
+<div class="tw"><table class="mt" id="ref"></table></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap learn">
+<div><h2>Ce qu'il faut retenir</h2><ul>
+<li>Méthode des impédances : on additionne, partie réelle et partie imaginaire à part, toutes les impédances de la boucle (réseau HTA, transformateur, câbles). C'est la seule qui donne à la fois les courants maximaux et minimaux, et c'est celle que suivent les logiciels.</li>
+<li>Courant maximal (pouvoir de coupure) : facteur c max = 1,05, conducteurs froids (ρ0 à 20 °C). Courant minimal (déclenchement en bout de ligne) : c min = 0,95, conducteurs chauds (ρ1), car le défaut le plus défavorable survient sur une installation en service.</li>
+<li>Méthode de composition : on connaît l'Icc à l'origine du circuit et on lui « ajoute » le câble en additionnant les modules des impédances. Elle donne vite l'Icc maximal en aval (et sert pour le pouvoir de coupure), avec une précision suffisante tant que les angles des impédances restent voisins.</li>
+<li>Méthode conventionnelle : on ne connaît rien de l'amont. On suppose que la tension à l'origine du circuit tombe à 80 % de U0 pendant le défaut. Elle ne donne que des courants minimaux et ne vaut pas sur un groupe électrogène.</li>
+<li>Pour les fortes sections, la réactance des câbles n'est plus négligeable : la méthode conventionnelle majore la résistance de 15 % à 150 mm², 20 % à 185 mm², 25 % à 240 mm² et 30 % à 300 mm².</li>
+<li>Toutes ces méthodes supposent un défaut franc et un conducteur de protection dans le même câble, ou posé tout contre, sans élément ferromagnétique entre les deux. Sinon, seule une mesure de l'impédance de boucle fait foi.</li>
+</ul></div>
+<div><h2>Règles utiles</h2><ul>
+<li>Temps de coupure maximal pour les circuits terminaux sous 230 V : 0,4 s en TN et en IT, 0,2 s en TT. Jusqu'à 5 s sont admis sur les circuits de distribution.</li>
+<li>Disjoncteurs industriels : le seuil instantané peut aller jusqu'à 1,2 fois le réglage (tolérance de 20 %), d'où Ia = 1,2 × Im dans les longueurs maximales. Disjoncteurs modulaires : Ia = 5 In (courbe B), 10 In (C), 20 In (D).</li>
+<li>Neutre de section moitié : entrer dans les tableaux avec la section du neutre et multiplier la longueur par 1,33. Triphasé sans neutre : longueurs × 1,73. Aluminium : × 0,63 avec un disjoncteur.</li>
+<li>IT : longueurs × 0,86 sans neutre distribué, × 0,5 avec neutre distribué (double défaut).</li>
+<li>TT : différentiel IΔn ≤ 50 V / RA. Avec RA = 10 Ω, IΔn ≤ 5 A ; avec 100 Ω, 500 mA ; au-delà de 500 Ω, 30 mA au plus.</li>
+<li>Vérification à la réception en TN et IT : si les calculs ont été faits par une note vérifiée ou un logiciel, une simple mesure de continuité des conducteurs de protection suffit (2 Ω au plus entre une masse et la liaison équipotentielle la plus proche, en 230/400 V).</li>
+</ul></div>
+</div>
+<div class="wrap"><details><summary>Hypothèses et références</summary><ul>
+<li>Guides UTE C 15-500 (paramètres de référence pour la vérification des logiciels) et UTE C 15-105 (méthodes pratiques), éditions de juillet 2003, qui s'appuient sur la NF C 15-100 de 2002. Les tableaux et coefficients sont à vérifier sur les éditions en vigueur.</li>
+<li>Méthode des impédances : c max = 1,05, c min = 0,95, m = 1,05 ; réseau HTA ZQ = (m Un)² / SkQ, XQ = 0,995 ZQ, RQ = 0,1 XQ ; transformateur ZT = (m Un)² ukr / SrT, RT = 0,31 ZT, XT = 0,95 ZT ; câbles cuivre PR : ρ0 = 18,51 mΩ·mm²/m, ρ1 = 1,28 ρ0 = 23,69 mΩ·mm²/m ; λ = 0,08 mΩ/m ; 50 mm² comptés 47,5 mm².</li>
+<li>Méthode de composition : Ik aval = Ik amont × Ik câble / (Ik amont + Ik câble), Ik câble = U / Zc, Zc = ρ0 L / S pour une phase du câble à 20 °C (majorée de 15 à 30 % à partir de 150 mm²). Le guide l'écrit avec U0 ; on prend ici la même tension que pour l'Icc amont (c max × m × U0), pour que l'écart affiché ne vienne que de l'addition des modules.</li>
+<li>Méthode conventionnelle : 0,8 U0 en tête du circuit, réactances négligées (sauf majoration des fortes sections), ρ1 = 1,25 ρ0 = 0,023 Ω·mm²/m pour un disjoncteur (UTE C 15-105, tableau GA).</li>
+<li>PE : même section que la phase jusqu'à 35 mm² (câble G), moitié au-delà (tableau 54C de la NF C 15-100).</li>
+</ul></details><nav class="nextnav" id="nextnav"></nav></div>
+</section>
+<script src="../shared.js"></script>
+<script src="calc.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),NB=BT.NB,nf=BT.nf,fI=BT.fI,esc=BT.esc;
+const SEC=CALC.SEC,Sr=CALC.Sr,SPE=CALC.SPEstd,R0=CALC.RHO0,R1=CALC.RHO1,LB=CALC.LAMBDA,U0=230,UMAX=1.05*1.05*U0,UMIN=0.95*1.05*U0,RC=23/*ρ1 C 15-105 en mΩ·mm²/m*/;
+const corr=CALC.corrX;
+const DEV={B:[5,'courbe B (5 In)'],C:[10,'courbe C (10 In)'],D:[20,'courbe D (20 In)'],I:[12,'industriel (Im = 10 Ir, + 20 %)']};
+const DEF={scc:500,Sn:630,tech:'huile',L1:10,S1:240,n1:2,L:80,S:16,n:1,rg:'TN',dev:'C',In:32};
+const DEF2={dev:'C',rg:'TN',m:1,al:0,t:0.4};
+const st=BT.state('methodes',DEF),s2=BT.state('methodes2',DEF2);let PRJ=null;
+/* ---------- calcul ---------- */
+function model(){let o;const rg=PRJ?PRJ.rg:st.rg,alpha=rg==='ITn'?0.5:rg==='IT'?0.86:1;
+if(PRJ)o=Object.assign({},PRJ);else{const ucc=st.tech==='sec'?6:st.Sn<=630?4:6,mU2=420*420,Za=mU2/(st.scc*1e6)*1000,Xa=0.995*Za,Ra=0.1*Xa,Zt=ucc/100*mU2/(st.Sn*1000)*1000,Rt=0.31*Zt,Xt=0.95*Zt,RS=Ra+Rt,XS=Xa+Xt;
+const r0=R0*st.L1/(st.n1*Sr(st.S1)),r1=R1*st.L1/(st.n1*Sr(st.S1)),x1=LB*st.L1/st.n1;
+o={ucc,RS,XS,Ra,Xa,Rt,Xt,R0p:RS+r0,X0p:XS+x1,Rf0:RS+r1,Xf0:XS+x1,Rn0:RS+2*r1,Xn0:XS+2*x1,L:st.L,S:st.S,n:st.n,Spe:SPE(st.S),Im:DEV[st.dev][0]*st.In,rg,neutral:true,srcTxt:'transformateur '+st.Sn+' kVA ('+st.tech+', ucc '+ucc+' %), Scc '+st.scc+' MVA, liaison '+st.L1+' m en '+(st.n1>1?st.n1+' × ':'')+nf(st.S1)+' mm²'}}
+const L=Math.max(o.L,0.1),S=o.S,n=o.n,Spe=o.Spe,Srr=Sr(S),Sp=Sr(Spe),tt=o.rg==='TT';o.alpha=alpha;
+/* impédances */
+const Rc0=R0*L/(n*Srr),Xc=LB*L/n;o.Ik0=UMAX/Math.hypot(o.R0p,o.X0p);o.IkE=UMAX/Math.hypot(o.R0p+Rc0,o.X0p+Xc);
+const lp=tt&&o.k2?{U:UMIN*Math.sqrt(3)/2,R:o.R2,X:o.X2,r:R1/(n*Srr),x:LB/n}:tt?{U:UMIN,R:o.Rn0,X:o.Xn0,r:2*R1/(n*Srr),x:2*LB/n}:{U:UMIN*alpha,R:o.Rf0,X:o.Xf0,r:R1*(1/(n*Srr)+1/(n*Sp)),x:2*LB/n};
+o.lp=lp;o.Z=Math.hypot(lp.R+lp.r*L,lp.X+lp.x*L);o.If=1000*lp.U/o.Z;
+const Zt=1000*lp.U/o.Im,a=lp.r*lp.r+lp.x*lp.x,b=2*(lp.R*lp.r+lp.X*lp.x),c=lp.R*lp.R+lp.X*lp.X-Zt*Zt;o.Lmax=c>=0?0:(-b+Math.sqrt(b*b-4*a*c))/(2*a);
+/* composition */
+o.Zc=corr(S)*Rc0;o.IkC=UMAX/o.Zc;o.IkB=CALC.compo(o.Ik0,S,L,n);
+/* conventionnelle */
+const cr=corr(S),Rph=RC*cr*L/(n*Srr)/1000,Rpe=RC*corr(Spe)*L/(n*Sp)/1000;o.cr=cr;
+o.Iconv=tt&&o.k2?0.8*U0*Math.sqrt(3)/2/Rph:tt?0.8*U0/(2*Rph):0.8*alpha*U0/(Rph+Rpe);o.Lconv=L*o.Iconv/o.Im;o.Rph=Rph;o.Rpe=Rpe;
+return o}
+/* ---------- rendu ---------- */
+let M=null;const svg=$('svg');
+const T=(x,y,t,a,sty)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+(a||'start')+'" dominant-baseline="middle"'+(sty?' style="'+sty+'"':'')+'>'+t+'</text>';
+function draw(W,H){if(!M)return;const x0=Math.min(170,W*0.34),x1=W-78,rows=[['Icc maximal en bout','kA',[['Impédances',M.IkE,'var(--n)'],['Composition',M.IkB,'var(--warn)']],null],[M.rg==='TT'?'Icc minimal en bout':'Courant de défaut If','A',[['Impédances',M.If,'var(--n)'],['Conventionnelle',M.Iconv,'var(--warn)']],M.Im],['Longueur maximale','m',[['Impédances',M.Lmax,'var(--n)'],['Conventionnelle',M.Lconv,'var(--warn)']],M.L]];
+let s='',y=18;rows.forEach(r=>{const mx=Math.max(...r[2].map(q=>q[1]),r[3]||0)*1.12||1,X=v=>x0+(x1-x0)*v/mx;s+=T(8,y,r[0],'start','font-weight:600');y+=22;
+r[2].forEach(q=>{s+=T(x0-8,y,q[0],'end','fill:var(--mute);font-size:13px')+'<rect x="'+x0+'" y="'+(y-8)+'" width="'+Math.max(1,X(q[1])-x0)+'" height="16" rx="3" fill="'+q[2]+'"/>'+T(X(q[1])+6,y,r[1]==='kA'?nf(q[1],1)+' kA':nf(q[1],0)+' '+r[1],'start','font-weight:600;font-size:13px');y+=24});
+if(r[3]){const x=X(r[3]);s+='<line x1="'+x+'" y1="'+(y-58)+'" x2="'+x+'" y2="'+(y-6)+'" stroke="var(--fault)" stroke-width="2" stroke-dasharray="4 3"/>'+T(x,y+4,(r[1]==='m'?'L réelle ':'Im ')+nf(r[3],0)+' '+r[1],'middle','fill:var(--fault);font-size:12px')}y+=22});
+svg.setAttribute('viewBox','0 0 '+W+' '+y);svg.style.height=y+'px';svg.innerHTML=s}
+const redraw=BT.onSize($('fig'),draw);
+function render(){M=model();const ok=M.If>=M.Im,dC=100*(M.IkB-M.IkE)/M.IkE,dV=100*(M.Iconv-M.If)/M.If;
+$('verdict').className='verdict '+(ok?'ok':'danger');$('verdict').innerHTML='<h2>'+(M.rg==='TT'?'Ik min':'If')+' = '+fI(M.If)+(ok?' ≥ ':' < ')+'Im = '+fI(M.Im)+'</h2><p>Méthode des impédances : '+(ok?'le magnétique coupe à temps jusqu\'à '+nf(M.Lmax,0)+' m.':'le magnétique ne coupe pas à temps sur '+nf(M.L,0)+' m (Lmax '+nf(M.Lmax,0)+' m).')+' La méthode conventionnelle donne '+(dV>=0?'+':'')+nf(dV,0)+' %, la composition '+(dC>=0?'+':'')+nf(dC,1)+' % sur l\'Icc maximal.</p>';
+$('figs').innerHTML='<div><small>Icc à l\'origine</small><span class="big">'+nf(M.Ik0,1)+NB+'kA</span></div><div><small>Icc maximal en bout</small><span class="big">'+nf(M.IkE,1)+NB+'kA</span></div><div><small>'+(M.rg==='TT'?'Ik min en bout':'If en bout')+'</small><span class="big">'+fI(M.If)+'</span></div><div><small>Lmax (impédances)</small><span class="big">'+nf(M.Lmax,0)+NB+'m</span></div>';
+const lp=M.lp,f2=v=>nf(v,v<10?2:1);
+$('calc').innerHTML=[(PRJ?'Projet : '+esc(PRJ.lab):'Source : '+M.srcTxt)+' ; circuit '+nf(M.L,0)+' m en '+(M.n>1?M.n+' × ':'')+nf(M.S)+' mm², PE '+nf(M.Spe)+' mm², '+({TN:'TN',IT:'IT sans neutre',ITn:'IT avec neutre',TT:'TT'})[M.rg]+'.',
+'Impédances, Icc maximal : R amont '+f2(M.R0p)+' mΩ, X amont '+f2(M.X0p)+' mΩ → Ik3 à l\'origine = 253,6 / '+f2(Math.hypot(M.R0p,M.X0p))+' = '+nf(M.Ik0,2)+' kA ; câble à 20 °C : R = 18,51 × '+nf(M.L,0)+' / '+(M.n>1?M.n+'×':'')+nf(Sr(M.S))+' = '+f2(R0*M.L/(M.n*Sr(M.S)))+' mΩ, X = '+f2(LB*M.L/M.n)+' mΩ → Ik3 en bout = '+nf(M.IkE,2)+' kA.',
+'Impédances, '+(M.rg==='TT'?'Ik min phase-neutre':'If phase-PE')+' : U = 0,95 × 1,05 × '+(M.alpha<1?nf(M.alpha,2)+' × ':'')+'230 = '+nf(lp.U,1)+' V ; Z = √(('+f2(lp.R)+' + '+f2(lp.r*M.L)+')² + ('+f2(lp.X)+' + '+f2(lp.x*M.L)+')²) = '+f2(M.Z)+' mΩ → '+fI(M.If)+' ; Lmax = '+nf(M.Lmax,0)+' m (longueur où le courant tombe à Im).',
+'Composition : Zc = '+(M.cr>1?nf(M.cr,2)+' × ':'')+'ρ0 L / S = '+f2(M.Zc)+' mΩ (réactance négligée'+(M.cr>1?', résistance majorée':'')+'), Ik câble = 253,6 / Zc (même tension que pour l\'Icc amont) = '+nf(M.IkC,2)+' kA → Ik en bout = '+nf(M.Ik0,2)+' × '+nf(M.IkC,2)+' / ('+nf(M.Ik0,2)+' + '+nf(M.IkC,2)+') = '+nf(M.IkB,2)+' kA.',
+'Conventionnelle : '+(M.rg==='TT'?'Ik min = 0,8 × 230 / (2 × Rph)':'If = 0,8 × '+(M.alpha<1?nf(M.alpha,2)+' × ':'')+'230 / (Rph + RPE)')+', Rph = 0,023 × '+nf(M.L,0)+' / '+(M.n>1?M.n+'×':'')+nf(Sr(M.S))+(M.cr>1?' × '+nf(M.cr,2):'')+' = '+nf(M.Rph*1000,1)+' mΩ'+(M.rg==='TT'?'':', RPE = '+nf(M.Rpe*1000,1)+' mΩ')+' → '+fI(M.Iconv)+' ; Lmax = L × I / Im = '+nf(M.Lconv,0)+' m.'].map(t=>'<div>'+t+'</div>').join('');
+$('cap').textContent='Bleu : méthode des impédances (référence des logiciels, UTE C 15-500). Orange : méthode approchée. Les pointillés rouges marquent le seuil Im et la longueur réelle.';
+$('cards').innerHTML='<div class="card ref"><h3>Impédances</h3><p>Toute la boucle, en R et en X, depuis le réseau HTA.</p><div class="v">'+fI(M.If)+'</div><div class="d">'+(M.rg==='TT'?'Ik min':'If')+' en bout · Lmax '+nf(M.Lmax,0)+' m · Icc max '+nf(M.IkE,1)+' kA</div></div>'
++'<div class="card"><h3>Composition</h3><p>Icc connu à l\'origine, modules additionnés. Courants maximaux seulement.</p><div class="v">'+nf(M.IkB,1)+' kA</div><div class="d">Icc max en bout, écart '+(dC>=0?'+':'')+nf(dC,1)+' %</div></div>'
++'<div class="card"><h3>Conventionnelle</h3><p>Amont inconnu : 80 % de U0 en tête. Courants minimaux seulement.</p><div class="v">'+fI(M.Iconv)+'</div><div class="d">écart '+(dV>=0?'+':'')+nf(dV,0)+' % · Lmax '+nf(M.Lconv,0)+' m</div></div>';
+redraw();BT.save('methodes',st);if(PJ)PJ.changed()}
+function controls(){$('ctrls').innerHTML=(PRJ?'<p class="note" style="grid-column:1/-1;margin:0">Valeurs du projet. Repasse sur « Exemple du cours » pour les modifier.</p>':'')+BT.seg('scc','Réseau HTA (Scc)',[[250,'250 MVA'],[500,'500 MVA']],st.scc,'',!!PRJ)+BT.seg('Sn','Transformateur',[[250,'250'],[400,'400'],[630,'630'],[1000,'1000'],[1600,'1600 kVA']],st.Sn,'',!!PRJ)+BT.seg('tech','Type',[['huile','Immergé'],['sec','Sec']],st.tech,'',!!PRJ)
++BT.rng('L1','Liaison transformateur → TGBT',2,60,1,st.L1,v=>nf(v)+NB+'m','',false)+BT.seg('S1','Section de la liaison',[[95,'95'],[150,'150'],[240,'240'],[300,'300 mm²']],st.S1,'',!!PRJ)+BT.seg('n1','Câbles par phase',[[1,'1'],[2,'2'],[3,'3'],[4,'4']],st.n1,'',!!PRJ)
++BT.rng('L','Longueur du circuit',5,400,1,st.L,v=>nf(v)+NB+'m','',true)+BT.seg('S','Section du circuit',BT.withCur([[2.5,'2,5'],[6,'6'],[16,'16'],[35,'35'],[70,'70'],[150,'150'],[240,'240 mm²']],st.S),st.S,'',!!PRJ)
++BT.seg('rg','Schéma',[['TN','TN'],['IT','IT sans N'],['ITn','IT avec N'],['TT','TT']],st.rg,'En TT, on vérifie le court-circuit minimal phase-neutre (les personnes sont protégées par le différentiel).',!!PRJ)+BT.seg('dev','Protection',[['B','Courbe B'],['C','Courbe C'],['D','Courbe D'],['I','Industriel']],st.dev,'',!!PRJ)
++BT.seg('In','Calibre In ou réglage Ir',BT.withCur([[16,'16'],[32,'32'],[63,'63'],[125,'125'],[250,'250'],[400,'400 A']],st.In),st.In,'',!!PRJ);
+if(PRJ)$('ctrls').querySelectorAll('input').forEach(i=>i.disabled=true)}
+BT.bind($('ctrls'),st,()=>{if(PRJ)return;render()},{L1:v=>nf(v)+NB+'m',L:v=>nf(v)+NB+'m'});
+$('reset').addEventListener('click',()=>{if(PJ&&PJ.on){PJ.reload();return}Object.assign(st,DEF);controls();render()});
+/* ---------- tableau des longueurs maximales ---------- */
+const CALS={B:[6,10,16,20,25,32,40,50,63,80,100,125],C:[6,10,16,20,25,32,40,50,63,80,100,125],D:[6,10,16,20,25,32,40,50,63,80,100,125],I:[500,630,800,1000,1250,1600,2000,2500,3200,4000,5000,6300,8000,10000],gG:[10,16,20,25,32,40,50,63,80,100,125,160,200,250,315,400],aM:[10,16,20,25,32,40,50,63,80,100,125,160,200,250,315,400]};
+function lmTable(){const dv=s2.dev,fu=dv==='gG'||dv==='aM',t5=fu&&+s2.t===5,ind=dv==='I',k=fu?1:ind?1.2:DEV[dv][0],cols=CALS[dv],IaOf=c=>fu?CALC.fuseIaCI(dv,c,t5):k*c,al=s2.rg==='ITn'?0.5:s2.rg==='IT'?0.86:1,m=+s2.m,met=s2.al?0.63:1,secs=SEC.filter(S=>S<=300);
+const L=(S,c)=>CALC.lmaxConv({S,Ia:IaOf(c),m,alpha:al,al:!!s2.al,rho:t5?28:23});
+let h='<thead><tr><th>'+(ind?'Réglage Im (A)':'Calibre In (A)')+'</th>'+cols.map(c=>'<th>'+(ind?nf(c,0):c)+'</th>').join('')+'</tr><tr><th style="font-weight:400">Ia (A) · S (mm²)</th>'+cols.map(c=>'<th style="font-weight:400">'+nf(IaOf(c),0)+'</th>').join('')+'</tr></thead><tbody>';
+secs.forEach(S=>{h+='<tr><td>'+nf(S)+'</td>'+cols.map(c=>{const v=L(S,c);return v<1?'<td class="na">—</td>':v>=2000?'<td class="na">&gt; 2 000</td>':'<td>'+nf(v,v<10?1:0)+'</td>'}).join('')+'</tr>'});
+$('lmax').innerHTML=h+'</tbody>';
+$('lmnote').textContent='Longueurs en mètres, '+(s2.al?'aluminium (× 0,63)':'cuivre')+', '+({TN:'schéma TN',IT:'IT sans neutre (× 0,86)',ITn:'IT avec neutre (× 0,5)'})[s2.rg]+', m = S / SPE'+(m===1?' = 1':' = '+m+' : longueurs × '+nf(2/(1+m),2))+'. Deuxième ligne d\'en-tête : '+(fu?'courant de fusion Ia des fusibles '+dv+' en '+(t5?'5 s (circuits de distribution ; ρ2 = 28 mΩ·mm²/m, le câble chauffe pendant la fusion)':'0,4 s (circuits terminaux ; ρ1 = 23 mΩ·mm²/m)')+', loi I^'+(dv==='aM'?'4,55':'4')+' t = constante (tableaux DE et DF de l\'UTE C 15-105 pour 0,4 s)':'courant de déclenchement instantané Ia retenu ('+(ind?'1,2 × Im':DEV[dv][1])+')')+'. Sections ≥ 150 mm² : résistance majorée pour la réactance. Les tableaux du guide laissent vides les cases où l\'appareil protège de toute façon le câble contre les surcharges.'}
+function controls2(){$('ctrls2').innerHTML=BT.seg('dev','Appareil',[['B','Courbe B'],['C','Courbe C'],['D','Courbe D'],['I','Disjoncteur industriel'],['gG','Fusibles gG'],['aM','Fusibles aM']],s2.dev)+(s2.dev==='gG'||s2.dev==='aM'?BT.seg('t','Temps de coupure',[[0.4,'0,4 s (terminal)'],[5,'5 s (distribution)']],s2.t):'')+BT.seg('rg','Schéma',[['TN','TN'],['IT','IT sans neutre'],['ITn','IT avec neutre']],s2.rg)+BT.seg('m','m = S phase / S PE',[[1,'1'],[2,'2'],[3,'3']],s2.m)+BT.seg('al','Métal',[[0,'Cuivre'],[1,'Aluminium']],s2.al)}
+BT.bind($('ctrls2'),s2,()=>{BT.save('methodes2',s2);controls2();lmTable()},{});
+/* ---------- quelle valeur pour quel calcul ---------- */
+$('ref').innerHTML='<thead><tr><th>Ce qu\'on vérifie</th><th>Courant calculé</th><th>c</th><th>Résistivité (cuivre PR)</th><th>Méthodes possibles</th></tr></thead><tbody>'+[
+['Pouvoir de coupure','Icc maximal triphasé (monophasé en circuit phase-neutre), à l\'emplacement de l\'appareil','1,05','ρ0 = 18,51 (20 °C)','impédances, composition'],
+['Protection des personnes en TN et IT','courant de défaut phase-PE If en bout de ligne','0,95','ρ1 = 23,69 (1,28 ρ0) ; guide pratique : 23 (1,25 ρ0)','impédances, conventionnelle'],
+['Protection contre les courts-circuits en bout','Icc minimal phase-neutre (biphasé sans neutre)','0,95','disjoncteur : ρ1 ; fusible : ρ2 = 29,62 (1,6 ρ0), guide pratique 28 (1,5 ρ0)','impédances, conventionnelle'],
+['Contrainte thermique du PE','If minimal en bout','0,95','ρ1','impédances'],
+['Chute de tension','courant d\'emploi Ib','—','ρ1','formule u = b (ρ1 L/S cos φ + λ L sin φ) Ib'],
+['Tenue d\'une canalisation préfabriquée','valeur de crête n × Ik3 à son origine','1,05','Rb0','impédances']].map(r=>'<tr>'+r.map((x,i)=>'<td'+(i?' style="text-align:left"':'')+'>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody>';
+/* ---------- projet ---------- */
+const PJ=BT.proj({label:'Circuit à comparer',cols:[BT.depCol,['Section',(s,k)=>{const c=BT.projFind(s,k).c;return (c.n>1?c.n+' × ':'')+nf(c.S)+' mm²'}],['L',(s,k)=>nf(BT.projFind(s,k).c.L,0)+' m'],['If / Im',(s,k)=>{const c=BT.projFind(s,k).c;return fI(c.Id)+' / '+fI(c.Im)+' '+BT.okMark(c.Id>=c.Im)}]],
+options:s=>BT.projDeps(s,{filter:(d,c)=>!c.cep&&c.loop&&c.L>0}),
+backup:()=>JSON.stringify(st),
+restore:b=>{PRJ=null;Object.assign(st,JSON.parse(b));controls();render()},
+load:(s,key)=>{const o=BT.projFind(s,key),c=o.c;if(!c||!c.loop)return;const rg=s.opts.regime==='IT'?(c.loop.alpha===0.5?'ITn':'IT'):s.opts.regime==='TT'?'TT':'TN',lp=c.loop;
+PRJ={lab:'='+o.b.code+' '+o.d.tag+' '+(o.d.kind==='board'?'='+o.d.label:o.d.label),R0p:c.R0,X0p:c.X0,Rf0:lp.kind==='pe'?lp.R0:c.R0,Xf0:lp.kind==='pe'?lp.X0:c.X0,Rn0:lp.kind==='n'?lp.R0:c.R0*1.28,Xn0:lp.kind==='n'?lp.X0:c.X0,k2:lp.kind==='2',R2:lp.R0,X2:lp.X0,L:c.L,S:c.S,n:c.n,Spe:c.Spe||SPE(c.S),Im:c.Im,rg,neutral:true};controls();render()},
+diff:()=>[],
+info:(s,key)=>{const c=BT.projFind(s,key).c;return c?'Dans l\'étude : '+(c.dev||'')+', If en bout '+fI(c.Id)+' pour Im '+fI(c.Im)+', Lmax '+nf(c.Lmax,0)+' m. Ici, rien n\'est modifié dans le projet : c\'est une comparaison.':''},
+note:'Comparaison seulement : les valeurs du projet ne changent pas.'});
+controls();controls2();lmTable();render();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1013" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Atelier BT">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Simulateurs pédagogiques de conception électrique basse tension : étude de projet, bilan, câbles, court-circuit, sélectivité, tutos AutoCAD et Caneco BT.">
+
+<title>Atelier conception BT</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+html,body{height:100%}
+body{display:flex;flex-direction:column;overflow:hidden}
+.top{background:var(--bg);border-bottom:1px solid var(--ink);padding:10px max(3vw,12px) 0}
+.brand{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.brand b{font:700 22px/1.2 "Barlow Semi Condensed",Barlow,system-ui,sans-serif;letter-spacing:-.01em}
+.brand span{color:var(--mute);font-size:14px}
+.tabs{display:flex;gap:2px;overflow-x:auto;scroll-snap-type:x proximity;margin:6px -4px 0;scrollbar-width:thin}
+.tabs a{flex:none;scroll-snap-align:start;display:flex;align-items:center;min-height:44px;padding:0 12px;color:var(--mute);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--fault)}
+.tabs a:focus-visible{outline:2px solid var(--n);outline-offset:-2px}
+.stage{flex:1;position:relative;min-height:0}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+.brand{align-items:center}
+.inst{margin-left:auto;font:600 14px/1 Barlow,system-ui,sans-serif;min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.inst:hover{background:var(--ink);color:var(--bg)}
+.inst:focus-visible{outline:2px solid var(--n);outline-offset:2px}
+.top{padding-top:max(10px,env(safe-area-inset-top));padding-left:max(3vw,12px,env(safe-area-inset-left));padding-right:max(3vw,12px,env(safe-area-inset-right))}
+dialog.pw{max-width:min(460px,calc(100vw - 32px));border:1px solid var(--ink);border-radius:12px;padding:20px 22px;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+dialog.pw::backdrop{background:rgba(0,0,0,.45)}
+dialog.pw h2{margin:0 0 8px;font:700 20px/1.2 "Barlow Semi Condensed",Barlow,system-ui,sans-serif}
+dialog.pw ol,dialog.pw ul{margin:8px 0;padding-left:20px}dialog.pw li{margin:4px 0}
+dialog.pw .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}
+dialog.pw button{font:600 15px/1 Barlow,system-ui,sans-serif;min-height:42px;padding:0 16px;border-radius:21px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+dialog.pw button.go{background:var(--ink);color:var(--bg)}
+.upd{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:9;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);border-radius:22px;padding:6px 6px 6px 16px;font:500 15px/1.3 Barlow,system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.upd button{font:600 14px/1 Barlow,system-ui,sans-serif;min-height:34px;padding:0 14px;border-radius:17px;border:0;background:var(--bg);color:var(--ink);cursor:pointer}
+</style>
+</head>
+<body>
+<div class="top">
+<div class="brand"><b>Atelier conception BT</b><span>Simulateurs pédagogiques, de la source au récepteur</span><button class="inst" id="inst" type="button" hidden>Installer l’application</button></div>
+<nav class="tabs" id="tabs" aria-label="Simulations"></nav>
+</div>
+<div class="stage" id="stage"></div>
+<dialog class="pw" id="dInst" aria-labelledby="dInstT"><h2 id="dInstT">Installer l’Atelier</h2><div id="dInstB"></div><div class="row"><button type="button" class="go" data-close>J’ai compris</button></div></dialog>
+<dialog class="pw" id="dSave" aria-labelledby="dSaveT"><h2 id="dSaveT">Fichier prêt</h2><p id="dSaveB"></p><div class="row"><button type="button" data-close>Annuler</button><button type="button" class="go" id="dSaveGo">Enregistrer ou partager</button></div></dialog>
+<script src="shared.js"></script>
+<script>
+{
+const T=BT.TABS,tabs=document.getElementById('tabs'),stage=document.getElementById('stage'),frames={};
+tabs.innerHTML=T.map(t=>'<a href="#'+t[0]+'" data-t="'+t[0]+'">'+t[1]+'</a>').join('');
+const sendTheme=f=>{try{f.contentWindow.postMessage({theme:document.documentElement.dataset.theme||''},'*')}catch(e){}};
+function make(id){const f=document.createElement('iframe');f.src='sims/'+id+'.html';f.title=T.find(t=>t[0]===id)[1];f.setAttribute('allow','clipboard-write; fullscreen');f.hidden=true;f.addEventListener('load',()=>sendTheme(f));stage.appendChild(f);frames[id]=f;return f}
+function show(id){
+if(!T.some(t=>t[0]===id))id='parcours';
+if(!frames[id])make(id);
+for(const k in frames)frames[k].hidden=k!==id;
+tabs.querySelectorAll('a').forEach(a=>{const on=a.dataset.t===id;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');if(on)a.scrollIntoView({block:'nearest',inline:'center'})});
+document.title='Atelier conception BT';}
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+window.addEventListener('message',e=>{const d=e.data;if(!d||typeof d!=='object')return;
+if(d.go){if(location.hash.slice(1)===d.go)show(d.go);else location.hash=d.go;if(d.pick&&frames[d.go])post(frames[d.go],{pick:d.pick})}
+if(d.ready){for(const k in frames)if(frames[k].contentWindow===e.source)sendTheme(frames[k])}
+if(d.save)saveFile(d.save,e.source);
+if(d.ready==='etude'){etReady=true;pend.splice(0).forEach(m=>post(frames.etude,m))}
+if(d.snap){SNAP=d.snap;for(const k in frames)if(k!=='etude')post(frames[k],{snap:SNAP})}
+if(d.needSnap){if(SNAP)try{e.source.postMessage({snap:SNAP},'*')}catch(x){}else toEtude({publish:true})}
+if(d.apply)toEtude({apply:d.apply});
+if(d.demo)toEtude({demo:true});
+if(d.focus!==undefined){toEtude({focus:d.focus});if(location.hash.slice(1)==='etude')show('etude');else location.hash='etude'}});
+let SNAP=null,etReady=false;const pend=[];
+const post=(f,m)=>{try{f.contentWindow.postMessage(m,'*')}catch(x){}};
+function toEtude(m){if(!frames.etude)make('etude');if(etReady)post(frames.etude,m);else pend.push(m)}
+let dlP=null;const dl=()=>{if(!dlP){try{dlP=window.claude&&window.claude.use?window.claude.use('downloads'):Promise.resolve(null)}catch(x){dlP=Promise.resolve(null)}}return dlP};
+async function saveFile(s,src){let r;try{const D=await dl();if(!D&&window.PWA&&PWA.ios&&PWA.canShare(s)){r=await PWA.share(s)}else if(D){await D.save({filename:s.filename,data:s.data});r={saved:true}}else{const blob=s.data instanceof Blob?s.data:new Blob([s.data]);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=s.filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);r={saved:true,local:true}}}catch(err){r={saved:false,error:(err&&err.code)||'error'}}try{src.postMessage({saveResult:Object.assign({id:s.id},r)},'*')}catch(x){}}
+setTimeout(dl,0);
+new MutationObserver(()=>{for(const k in frames)sendTheme(frames[k])}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+show(location.hash.slice(1)||'parcours');
+}
+</script>
+<script>
+{
+const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),android=/Android/.test(ua),mac=/Macintosh/.test(ua)&&!ios;
+const safari=/Safari/.test(ua)&&!/Chrome|CriOS|Chromium|Edg|FxiOS|Firefox|OPR/.test(ua),firefox=/Firefox|FxiOS/.test(ua);
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const $=id=>document.getElementById(id),btn=$('inst'),dI=$('dInst'),dS=$('dSave');
+document.querySelectorAll('dialog [data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+let prompt=null;
+function help(){
+ let h;
+ if(ios&&!safari)h='<p>Ouvre cette page dans <b>Safari</b> : c’est lui qui installe les applis sur iPhone et iPad.</p>';
+ else if(ios)h='<ol><li>Touche le bouton <b>Partager</b> (carré avec une flèche vers le haut).</li><li>Choisis <b>Sur l’écran d’accueil</b>.</li><li>Touche <b>Ajouter</b>.</li></ol><p>L’Atelier s’ouvre ensuite en plein écran depuis son icône, même sans connexion.</p>';
+ else if(android)h='<ol><li>Dans Chrome, ouvre le menu <b>⋮</b>.</li><li>Choisis <b>Installer l’application</b> (ou <b>Ajouter à l’écran d’accueil</b>).</li></ol>';
+ else if(mac&&safari)h='<ol><li>Dans Safari, menu <b>Fichier</b> → <b>Ajouter au Dock</b>.</li></ol><p>Il faut macOS Sonoma ou plus récent. Sinon, ouvre la page dans Chrome ou Edge et utilise l’icône d’installation dans la barre d’adresse.</p>';
+ else if(firefox)h='<p>Firefox ne sait pas installer d’applis web. Ouvre cette page dans <b>Edge</b> ou <b>Chrome</b>, puis clique sur l’icône d’installation à droite de la barre d’adresse.</p>';
+ else h='<ol><li>Clique sur l’icône d’installation à droite de la barre d’adresse,</li><li>ou menu <b>⋯</b> → <b>Applications</b> → <b>Installer ce site en tant qu’application</b>.</li></ol>';
+ $('dInstB').innerHTML=h;dI.showModal();
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;if(!standalone())btn.hidden=false});
+addEventListener('appinstalled',()=>{btn.hidden=true;prompt=null});
+if(!standalone())btn.hidden=false;
+btn.addEventListener('click',async()=>{if(prompt){prompt.prompt();try{await prompt.userChoice}catch(e){}prompt=null}else help()});
+// enregistrement de fichiers sur iPhone/iPad : feuille de partage après un toucher
+const fileOf=s=>{const b=s.data instanceof Blob?s.data:new Blob([s.data]);return new File([b],s.filename,{type:b.type||'application/octet-stream'})};
+window.PWA={ios,
+ canShare:s=>{try{return !!(navigator.canShare&&navigator.canShare({files:[fileOf(s)]}))}catch(e){return false}},
+ share:s=>new Promise(res=>{const f=fileOf(s);$('dSaveB').textContent='« '+s.filename+' » est prêt. Choisis « Enregistrer dans Fichiers » dans la feuille de partage.';
+  const go=$('dSaveGo'),done=r=>{go.onclick=null;dS.onclose=null;if(dS.open)dS.close();res(r)};
+  go.onclick=async()=>{try{await navigator.share({files:[f]});done({saved:true})}catch(e){done(e&&e.name==='AbortError'?{saved:false,error:'declined'}:{saved:false,error:'error'})}};
+  dS.onclose=()=>done({saved:false,error:'declined'});dS.showModal()})};
+// hors ligne et mises à jour
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+ let reloading=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloading){reloading=true;location.reload()}});
+ const offer=w=>{if(!navigator.serviceWorker.controller||document.querySelector('.upd'))return;const d=document.createElement('div');d.className='upd';d.setAttribute('role','status');d.innerHTML='Nouvelle version de l’Atelier <button type="button">Mettre à jour</button>';d.querySelector('button').onclick=()=>w.postMessage('skip');document.body.appendChild(d)};
+ addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(reg=>{
+  if(reg.waiting)offer(reg.waiting);
+  reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed')offer(w)})});
+  setInterval(()=>reg.update().catch(()=>{}),3600000);
+ }).catch(()=>{}));
+}
+}
+</script>
+</body>
+</html>

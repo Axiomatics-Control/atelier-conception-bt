@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sélectivité</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+.fig{height:400px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.two h3{display:flex;align-items:center;gap:8px}
+.two h3 i{width:14px;height:14px;border-radius:3px;display:inline-block}
+.two .ctrls{grid-template-columns:minmax(0,1fr)}
+</style>
+</head>
+<body data-tab="selectivite">
+<header class="band"><div class="wrap">
+<h1>Sélectivité : seul le disjoncteur le plus proche du défaut doit couper</h1>
+<p class="lede">Deux disjoncteurs en série : A en amont (le général), B en aval (le départ). Pour un défaut après B, on veut que B coupe et que A reste fermé, pour ne pas priver tout le tableau. Compare leurs courbes au courant de défaut.</p>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap main">
+<section class="sheet" aria-label="Courbes de déclenchement de A et B">
+<div class="cols" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+<div class="fig" id="fig"><svg id="svg" role="img" aria-label="Courbes temps-courant superposées des disjoncteurs A et B"></svg></div>
+<div class="legend"><span><i style="background:var(--a)"></i>A, amont (général)</span><span><i style="background:var(--b)"></i>B, aval (départ)</span><span><i style="background:var(--ink)"></i>Courant de défaut</span></div>
+</section>
+<section class="res">
+<div class="verdict" id="verdict"></div>
+<div class="figs" id="figs"></div>
+<div class="box"><h3>Le raisonnement</h3><div class="calc" id="calc"></div></div>
+</section>
+</div></main>
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="tools"><h2 style="margin:0">Paramètres</h2><button class="ghost" id="reset">Réinitialiser</button></div>
+<div class="ctrls" id="gen" style="margin-bottom:22px"></div>
+<div class="two"><div><h3><i style="background:var(--a)"></i>Disjoncteur A, amont</h3><div class="ctrls" id="ca"></div></div><div><h3><i style="background:var(--b)"></i>Disjoncteur B, aval</h3><div class="ctrls" id="cb"></div></div></div>
+</div></section>
+<section class="band" style="padding-top:0">
+<div class="wrap learn">
+<div><h2>Ce qu'il faut retenir</h2><ul>
+<li>Sélectivité ampèremétrique : les seuils de A sont plus hauts que ceux de B. Elle marche tant que le défaut reste sous le seuil magnétique de A.</li>
+<li>Sélectivité chronométrique : on retarde A (temporisation tsd) pour laisser à B le temps de couper. Il faut un disjoncteur à déclencheur électronique en amont.</li>
+<li>Au-delà du seuil instantané de A, les deux coupent ensemble : la sélectivité n'est plus que partielle. Les constructeurs publient des tables de sélectivité qui vont plus loin (sélectivité énergétique).</li>
+<li>Même logique pour les différentiels : en amont, un sélectif (S) de sensibilité plus haute, par exemple 300 mA S au-dessus de 30 mA.</li>
+<li>Différentiels : un appareil peut déclencher dès IΔn / 2, donc IΔn amont ≥ 2 × IΔn aval, et l'amont est retardé (type S, ou relais à retard réglable s'il y a trois niveaux). L'étude applique cette règle en régime TT.</li>
+<li>Filiation (coordination de pouvoir de coupure) : un disjoncteur limiteur en amont permet d'installer en aval un appareil dont le pouvoir de coupure est inférieur à l'Icc, s'il est associé à l'amont dans les tables de filiation du constructeur. Économique, mais la sélectivité doit être vérifiée à part : les deux appareils coupent souvent ensemble.</li>
+</ul></div>
+<div><h2>À tester</h2><div class="tests" id="tests"></div></div>
+</div>
+<div class="wrap"><details><summary>Hypothèses</summary><ul>
+<li>Modulaires : courbes types IEC 60898 de l'onglet Disjoncteur (bandes B, C, D).</li>
+<li>Électroniques : long retard I²t = constante (tr lu à 6 Ir), court retard à partir de Isd (palier tsd), instantané à partir de Ii ; tolérances ±10 à 20 % sur les seuils.</li>
+<li>Critère retenu : sélectif si B a fini de couper (temps le plus long de B) avant que A ne commence (temps le plus court de A). C'est la lecture des courbes ; la sélectivité énergétique des tables constructeur n'est pas modélisée.</li>
+</ul></details>
+<nav class="nextnav" id="nextnav"></nav></div>
+</section>
+<script src="../shared.js"></script>
+<script>
+{
+const NB=BT.NB,nf=BT.nf,fI=BT.fI,fT=BT.fT;
+const MIN=[6,10,13,16,20,25,32,40,50,63,80,100,125],ELI=[100,160,250,400,630];
+const DEF={I:1500,A:{t:'elec',In:160,cb:'C',ir:1,tr:4,isd:8,tsd:0.2,ii:12},B:{t:'mod',In:32,cb:'C',ir:1,tr:4,isd:6,tsd:0,ii:10}};
+const st=BT.state('sel',DEF);
+const band=p=>p.t==='mod'?BT.modBand(p.In,p.cb):BT.elecBand(p);
+const ir=p=>p.t==='mod'?p.In:p.In*p.ir;
+function judge(I){const a=band(st.A),b=band(st.B),aLo=a.lo(I),bHi=b.hi(I),bLo=b.lo(I);
+if(!isFinite(bLo))return{k:'none',aLo,bHi,bLo};
+if(!isFinite(bHi))return{k:'maybe',aLo,bHi,bLo};
+return{k:bHi<aLo?'sel':'non',aLo,bHi,bLo}}
+function limit(){let last=null;for(let i=0;i<=240;i++){const I=Math.pow(10,1+i*4/240),j=judge(I);if(j.k==='sel')last=I;else if(j.k==='non'&&last)return last}return last}
+const svg=document.getElementById('svg'),fig=document.getElementById('fig');let R;
+function draw(W,H){const x0=Math.max(5,Math.min(ir(st.B),ir(st.A))*0.6),x1=Math.max(st.I*2.2,ir(st.A)*40,20000);
+const c=BT.tcChart(W,H,{x0,x1,y0:0.005,y1:7200,xf:v=>v>=1000?nf(v/1000)+' kA':nf(v)+' A'});let s=c.s;
+s+=c.band(band(st.A),'var(--a)',.18)+c.band(band(st.B),'var(--b)',.18);
+if(R.lim){const xl=c.lx(R.lim);s+='<rect x="'+c.m.l+'" y="'+c.m.t+'" width="'+Math.max(0,xl-c.m.l)+'" height="4" fill="var(--ok)"/><text x="'+(c.m.l+4)+'" y="'+(c.m.t+16)+'" style="font-size:12px;fill:var(--ok);font-weight:600;paint-order:stroke;stroke:var(--sheet);stroke-width:4px">sélectif jusqu\'à '+fI(R.lim)+'</text>'}
+const x=c.lx(st.I);s+='<line x1="'+x+'" y1="'+c.m.t+'" x2="'+x+'" y2="'+(H-c.m.b)+'" stroke="var(--ink)" stroke-width="2.5"/>';
+const right=x<W*.6;s+='<text x="'+(right?x+6:x-6)+'" y="'+(H-c.m.b-10)+'" text-anchor="'+(right?'start':'end')+'" style="font-weight:600;paint-order:stroke;stroke:var(--sheet);stroke-width:4px">défaut '+fI(st.I)+'</text>';
+const j=R.j;if(isFinite(j.bHi))s+='<circle cx="'+x+'" cy="'+c.ly(j.bHi)+'" r="5" fill="var(--b)"/>';if(isFinite(j.aLo))s+='<circle cx="'+x+'" cy="'+c.ly(j.aLo)+'" r="5" fill="var(--a)"/>';
+/* mini unifilaire */
+const ux=W-46,u0=c.m.t+14;s+='<rect x="'+(ux-30)+'" y="'+(u0-10)+'" width="60" height="118" rx="6" fill="var(--sheet)" stroke="var(--line)"/>';
+s+='<line x1="'+ux+'" y1="'+u0+'" x2="'+ux+'" y2="'+(u0+86)+'" stroke="var(--l1)" stroke-width="3"/>';
+[['A',u0+22,'var(--a)',R.trA],['B',u0+60,'var(--b)',R.trB]].forEach(q=>{s+='<rect x="'+(ux-8)+'" y="'+(q[1]-8)+'" width="16" height="16" fill="'+(q[3]?q[2]:'var(--sheet)')+'" stroke="'+q[2]+'" stroke-width="2"/><text x="'+(ux-12)+'" y="'+(q[1]+1)+'" text-anchor="end" dominant-baseline="middle" style="font-weight:700;fill:'+q[2]+'">'+q[0]+'</text>'});
+s+='<polygon points="'+[[ux+3,u0+76],[ux-5,u0+88],[ux,u0+88],[ux-3,u0+100],[ux+7,u0+86],[ux+2,u0+86]].map(p=>p.join(',')).join(' ')+'" fill="var(--spark)" stroke="var(--ink)"/>';
+svg.innerHTML=s}
+const redraw=BT.onSize(fig,draw);
+function ctlFor(id,p){const o=[];o.push(BT.seg('t','Type',[['mod','Modulaire'],['elec','Électronique réglable']],p.t));
+if(p.t==='mod'){o.push(BT.sel('In','Calibre In',MIN,p.In,v=>v+NB+'A'),BT.seg('cb','Courbe',[['B','B'],['C','C'],['D','D']],p.cb))}
+else{o.push(BT.sel('In','Calibre In',ELI,p.In,v=>v+NB+'A'),BT.seg('ir','Ir (long retard) × In',[[0.4,'0,4'],[0.6,'0,6'],[0.8,'0,8'],[1,'1']],p.ir),BT.seg('tr','tr à 6 Ir',[[1,'1 s'],[2,'2 s'],[4,'4 s'],[8,'8 s'],[16,'16 s']],p.tr),BT.seg('isd','Isd (court retard) × Ir',[[2,'2'],[4,'4'],[6,'6'],[8,'8'],[10,'10']],p.isd),BT.seg('tsd','tsd (temporisation)',[[0,'0'],[0.1,'0,1 s'],[0.2,'0,2 s'],[0.3,'0,3 s'],[0.4,'0,4 s']],p.tsd),BT.seg('ii','Ii (instantané) × In',[[4,'4'],[8,'8'],[12,'12'],[15,'15']],p.ii))}
+return o.join('').replace(/(id|for|aria-labelledby)="(c|l)-/g,'$1="'+id+'-$2-')}
+const gen=document.getElementById('gen'),ca=document.getElementById('ca'),cbx=document.getElementById('cb'),fmt={I:v=>fI(v)};
+function controls(){gen.innerHTML=BT.rng('I','Courant de défaut en aval de B',10,50000,1,st.I,fmt.I,'Fais-le glisser : la sélectivité dépend du courant.',true);ca.innerHTML=ctlFor('A',st.A);cbx.innerHTML=ctlFor('B',st.B)}
+BT.bind(gen,st,()=>update(),fmt);
+BT.bind(ca,st.A,k=>{if(k==='t'){st.A.In=st.A.t==='mod'?63:160;controls()}update()});
+BT.bind(cbx,st.B,k=>{if(k==='t'){st.B.In=st.B.t==='mod'?32:100;controls()}update()});
+const desc=p=>p.t==='mod'?p.In+' A courbe '+p.cb:p.In+' A électronique (Ir '+fI(p.In*p.ir)+', Isd '+fI(p.In*p.ir*p.isd)+(p.tsd?' tempo '+nf(p.tsd)+' s':'')+', Ii '+fI(p.In*p.ii)+')';
+function update(){const j=judge(st.I);R={j,lim:limit()};R.trB=j.k!=='none';R.trA=j.k==='non';
+const V=document.getElementById('verdict');
+const m={sel:['ok','Sélectif : seul B coupe','B a fini de couper ('+fT(j.bHi)+' au plus) avant que A ne commence ('+fT(j.aLo)+' au plus tôt). Le reste du tableau reste alimenté.'],
+non:['danger','Non sélectif : A risque de couper aussi','A peut déclencher dès '+fT(j.aLo)+', alors que B peut mettre jusqu\'à '+fT(j.bHi)+'. Tout le tableau risque d\'être privé de courant.'],
+none:['warn','B ne voit pas ce courant','Ce courant est trop faible pour faire déclencher B : ce n\'est pas un défaut pour lui (ou une surcharge très lente).'],
+maybe:['warn','Zone de tolérance de B','B n\'est pas certain de déclencher à ce courant : sélectivité non garantie.']}[j.k];
+V.className='verdict '+m[0];V.innerHTML='<h2>'+m[1]+'</h2><p>'+m[2]+'</p>';
+document.getElementById('figs').innerHTML='<div><small>Courant de défaut</small><span class="big">'+fI(st.I)+'</span></div><div><small>Limite de sélectivité</small><span class="big">'+(R.lim?fI(R.lim):'aucune')+'</span></div><div><small>B coupe en</small><span class="big" style="font-size:22px">'+(isFinite(j.bHi)?fT(j.bHi)+' au plus':'—')+'</span></div><div><small>A commencerait à</small><span class="big" style="font-size:22px">'+(isFinite(j.aLo)?fT(j.aLo):'jamais')+'</span></div>';
+document.getElementById('calc').innerHTML=['A : '+desc(st.A),'B : '+desc(st.B),'Pour '+fI(st.I)+' : B coupe entre '+fT(j.bLo)+' et '+fT(j.bHi)+' ; A démarre au plus tôt à '+fT(j.aLo),'Critère : temps le plus long de B < temps le plus court de A','Sélectivité totale jusqu\'à '+(R.lim?fI(R.lim):'—')+' (au-delà, les courbes se chevauchent)'].map(t=>'<div>'+t+'</div>').join('');
+redraw();BT.save('sel',st);if(PJ)PJ.changed()}
+const TESTS=[['Ampèremétrique entre modulaires : 63 A C et 16 A C, défaut 200 A',{I:200,A:{t:'mod',In:63,cb:'C',ir:1,tr:4,isd:8,tsd:0.2,ii:12},B:{t:'mod',In:16,cb:'C',ir:1,tr:4,isd:6,tsd:0,ii:10}}],
+['Même chose avec un défaut de 500 A',{I:500,A:{t:'mod',In:63,cb:'C',ir:1,tr:4,isd:8,tsd:0.2,ii:12},B:{t:'mod',In:16,cb:'C',ir:1,tr:4,isd:6,tsd:0,ii:10}}],
+['Chronométrique : A électronique temporisé 0,2 s',{I:1500,A:{t:'elec',In:160,cb:'C',ir:1,tr:4,isd:8,tsd:0.2,ii:12},B:{t:'mod',In:32,cb:'C',ir:1,tr:4,isd:6,tsd:0,ii:10}}],
+['Même réglage, sans temporisation',{I:1500,A:{t:'elec',In:160,cb:'C',ir:1,tr:4,isd:8,tsd:0,ii:12},B:{t:'mod',In:32,cb:'C',ir:1,tr:4,isd:6,tsd:0,ii:10}}],
+['Court-circuit franc au-delà de Ii de A : 3 kA',{I:3000,A:{t:'elec',In:160,cb:'C',ir:1,tr:4,isd:8,tsd:0.2,ii:12},B:{t:'mod',In:32,cb:'C',ir:1,tr:4,isd:6,tsd:0,ii:10}}]];
+let TS=TESTS;function renderTests(){TS=PJ&&PJ.on?pjTests():TESTS;document.getElementById('tests').innerHTML=TS.map((t,i)=>'<button data-i="'+i+'">'+t[0]+'</button>').join('')}
+document.getElementById('tests').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=JSON.parse(JSON.stringify(TS[+b.dataset.i][1]));if(t.I)st.I=t.I;if(t.A)Object.assign(st.A,t.A);if(t.B)Object.assign(st.B,t.B);controls();update();document.querySelector('.sheet').scrollIntoView({behavior:'smooth',block:'start'})});
+document.getElementById('reset').addEventListener('click',()=>{if(PJ&&PJ.on){PJ.reload();return}const d=JSON.parse(JSON.stringify(DEF));st.I=d.I;Object.assign(st.A,d.A);Object.assign(st.B,d.B);controls();update()});
+let base=null,AK=null,ctx=null;const cl=v=>Math.round(Math.min(50000,Math.max(10,v)));
+const put=(L,v)=>{if(!L.includes(v)){L.push(v);L.sort((a,b)=>a-b)}return v};
+function dev(In,djm){if(In>125)return{t:'elec',In:put(ELI,In),cb:'C',ir:1,tr:4,isd:10,tsd:0,ii:12};return{t:'mod',In:djm?(MIN.find(v=>v>=In)||125):put(MIN,In),cb:djm?'D':'C',ir:1,tr:4,isd:6,tsd:0,ii:10}}
+function upOf(s,o){const C=s.calc;if(o.b.kind==='tgbt')return{key:null,lab:'Q0 général du TGBT',In:C.tr.Q0.In,djm:false};const pk=o.b.parentKey,pc=pk?C.deps[pk]:null;if(!pc)return null;const pb=s.boards.find(x=>x.deps.some(d=>d.key===pk));const pd=pb.deps.find(d=>d.key===pk);return{key:pk,lab:'='+pb.code+' '+pd.tag+' (départ de ='+o.b.code+')',In:pc.In,djm:false}}
+function pjTests(){if(!ctx)return TESTS;const c=ctx.c,t=[['Défaut juste après B : Icc = '+nf(c.Ik,1)+' kA',{I:cl(c.Ik*1000)}],['Court-circuit en bout de ligne : '+nf(c.Ik_end,1)+' kA',{I:cl(c.Ik_end*1000)}],['Défaut d\'isolement en bout (Id minimal) : '+fI(c.Id),{I:cl(c.Id)}],['Surcharge : 2 × In de B',{I:cl(2*st.B.In)}]];
+if(st.A.t==='elec')t.push(['Sélectivité chronométrique : temporiser A de 0,2 s',{A:{tsd:0.2}}]);return t}
+const PJ=BT.proj({label:'Départ aval (B)',
+cols:[BT.depCol,['B',(s,k)=>BT.esc(BT.projFind(s,k).c.dev)],['A (amont)',(s,k)=>{const o=BT.projFind(s,k),u=upOf(s,o);return u?(u.In+' A'):'—'}],['Rapport In A / In B',(s,k)=>{const o=BT.projFind(s,k),u=upOf(s,o);if(!u)return '—';const r=u.In/o.c.In;return nf(r,1)+' '+BT.okMark(r>=1.6)}]],
+options:s=>BT.projDeps(s),def:(s,o)=>{let k=null,m=Infinity;o.forEach(x=>{const ob=BT.projFind(s,x.v),u=upOf(s,ob);if(u){const r=u.In/ob.c.In;if(r<m){m=r;k=x.v}}});return k},
+backup:()=>JSON.stringify({I:st.I,A:st.A,B:st.B}),restore:b=>{const o=JSON.parse(b);st.I=o.I;Object.assign(st.A,o.A);Object.assign(st.B,o.B);ctx=null;controls();update();renderTests()},
+load:(s,key)=>{const o=BT.projFind(s,key);if(!o.c)return;const u=upOf(s,o);ctx={c:o.c,u};AK=u?u.key:null;
+Object.assign(st.A,u?dev(u.In,false):dev(160,false));Object.assign(st.B,dev(o.c.In,o.c.djm));st.I=cl(o.c.Ik*1000);base={A:st.A.In,B:st.B.In};controls();update();renderTests()},
+diff:(s,key)=>{if(!base||!ctx)return[];const out=[],o=BT.projFind(s,key);if(st.B.In!==base.B)out.push({t:'over',key,In:st.B.In,lab:'Calibre de B ('+o.d.label+') : '+base.B+' → '+st.B.In+' A (imposé)'});
+if(st.A.In!==base.A&&AK)out.push({t:'over',key:AK,In:st.A.In,lab:'Calibre de A ('+ctx.u.lab+') : '+base.A+' → '+st.A.In+' A (imposé)'});return out},
+info:(s,key)=>{if(!ctx)return '';const c=ctx.c,u=ctx.u;return 'B = '+BT.esc(c.dev)+' ; A = '+(u?BT.esc(u.lab)+', '+u.In+' A':'—')+'. Rapport des calibres '+(u?nf(u.In/c.In,1):'—')+' (repère : 1,6 au moins pour la sélectivité ampèremétrique). Icc au niveau de B : '+nf(c.Ik,1)+' kA.'+(c.fuse?' B est protégé par des fusibles '+c.fuse.ty+' : ce simulateur trace des disjoncteurs. Entre fusibles gG (NF EN 60269), la sélectivité totale est obtenue avec un rapport de calibres d\'au moins 1,6 ; entre un disjoncteur amont et des fusibles aval, comparer les I²t avec les tables du constructeur.':'')},
+note:'Seuls les calibres sont reportables : les réglages des déclencheurs électroniques (Ir, Isd, tsd, Ii) ne sont pas encore dans l\'étude.'});
+renderTests();
+controls();update();
+}
+</script>
+</body>
+</html>

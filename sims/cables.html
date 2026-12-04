@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Section des câbles</title>
+<link rel="stylesheet" href="../shared.css">
+<style>.fig{height:330px}</style>
+</head>
+<body data-tab="cables">
+<header class="band"><div class="wrap">
+<h1>Section d'un câble : Ib ≤ In ≤ Iz, puis la chute de tension</h1>
+<p class="lede">On part du courant d'emploi Ib, on choisit le calibre In du disjoncteur juste au-dessus, puis la plus petite section dont le courant admissible Iz, corrigé selon la pose, la température et le groupement, dépasse In. On vérifie enfin la chute de tension.</p>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap main">
+<section class="sheet" aria-label="Courants et section retenue">
+<div class="cols" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+<div class="fig" id="fig"><svg id="svg" role="img" aria-label="Règle des courants Ib, In, Iz et coupe du câble"></svg></div>
+<p class="cap" id="cap"></p>
+</section>
+<section class="res">
+<div class="verdict" id="verdict"></div>
+<div class="figs" id="figs"></div>
+<div class="box"><h3>Le calcul</h3><div class="calc" id="calc"></div></div>
+</section>
+</div></main>
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="tools"><h2 style="margin:0">Paramètres</h2><button class="ghost" id="reset">Réinitialiser</button></div>
+<div class="ctrls" id="ctrls"></div>
+</div></section>
+<section class="band" style="padding-top:0">
+<div class="wrap learn">
+<div><h2>Ce qu'il faut retenir</h2><ul>
+<li>Ib ≤ In ≤ Iz : le disjoncteur laisse passer le courant d'emploi, et coupe avant que le câble ne surchauffe.</li>
+<li>Iz dépend de la façon dont le câble évacue sa chaleur : la pose, la température ambiante et les circuits voisins le réduisent. Ce sont les facteurs de correction k.</li>
+<li>Avec un disjoncteur, la condition de surcharge est Iz ≥ In (le 1,45 In conventionnel est couvert par sa construction).</li>
+<li>Sur les longues distances, c'est souvent la chute de tension qui impose la section, pas l'échauffement.</li>
+<li>Une fois la section choisie, il reste à vérifier la protection des personnes (Lmax) et le pouvoir de coupure (Icc).</li>
+<li>Avec des fusibles gG, la condition I2 ≤ 1,45 Iz devient Iz ≥ k3 × In : k3 = 1,31 sous 16 A, 1,10 à partir de 16 A (UTE C 15-105). C'est plus sévère qu'avec un disjoncteur.</li>
+<li>Le guide UTE C 15-105 admet un écart de 5 % sur le courant admissible quand on choisit la section dans le tableau.</li>
+<li>Dans un groupement, on peut ignorer les circuits chargés à moins de 30 % de leur Iz (méthodes B et D) ou à moins de 70 % (méthodes C, E, F).</li>
+<li>Câbles en parallèle : 4 au plus, de même nature, section et longueur, sans dérivation. Chaque câble compte dans le groupement, et un facteur de symétrie fs = 0,8 s'applique aux câbles multiconducteurs, ou aux unipolaires mal disposés. Au-delà, une canalisation préfabriquée est préférable.</li>
+</ul></div>
+<div><h2>À tester</h2><div class="tests" id="tests"></div></div>
+</div>
+<div class="wrap"><details><summary>Hypothèses</summary><ul>
+<li>Courants admissibles Iz : NF C 15-100 tableau 52H (repris par l'UTE C 15-105, tableau BD), âme cuivre, air à 30 °C ; colonne PVC3 ou PR3 en triphasé (3 conducteurs chargés), PVC2 ou PR2 en monophasé (2 conducteurs chargés).</li>
+<li>Méthodes de référence : B sous conduit en apparent, C fixé sur une paroi, E sur chemin de câbles perforé (câble multiconducteur).</li>
+<li>Groupement (tableau 52N) : B câbles jointifs, C une couche sur paroi, E une couche sur chemin de câbles perforé.</li>
+<li>Chute de tension : u = b (ρ1 L / S cos φ + λ L sin φ) Ib, b = 1 en triphasé et 2 en monophasé, ρ1 = résistivité en service (UTE C 15-500, tableau 2) : 1,20 ρ0 = 0,02221 Ω·mm²/m en PVC, 1,28 ρ0 = 0,02369 Ω·mm²/m en PR, λ = 0,08 mΩ/m ; 50 mm² comptés 47,5 mm² ; ΔU % = 100 u / 230 V.</li>
+<li>Lmax (schéma TN, disjoncteur courbe C, PE de même section) : méthode conventionnelle de l'UTE C 15-105 (0,8 U0, ρ1 = 0,023 Ω·mm²/m), voir l'onglet Méthodes de calcul.</li>
+<li>Valeurs pédagogiques : un dimensionnement réel se fait sur les tableaux de la norme en vigueur ou un logiciel (Ecodial, Caneco…).</li>
+</ul></details>
+<nav class="nextnav" id="nextnav"></nav></div>
+</section>
+<script src="../shared.js"></script>
+<script>
+{
+const NB=BT.NB,nf=BT.nf,fI=BT.fI;
+const SEC=[1.5,2.5,4,6,10,16,25,35,50,70,95,120];
+/* NF C 15-100 tableau 52H, cuivre (UTE C 15-105 tableau BD), colonnes 1 à 8 */
+const COL={1:[15.5,21,28,36,50,68,89,110,134,171,207,239],2:[17.5,24,32,41,57,76,96,119,144,184,223,259],3:[18.5,25,34,43,60,80,101,126,153,196,238,276],4:[19.5,27,36,48,63,85,112,138,168,213,258,299],5:[22,30,40,51,70,94,119,147,179,229,278,322],6:[23,31,42,54,75,100,127,158,192,246,298,346],7:[24,33,45,58,80,107,138,169,207,268,328,382],8:[26,36,49,63,86,115,149,185,225,289,352,410]};
+/* colonne selon la méthode de référence, l'isolant et le nombre de conducteurs chargés (3 en triphasé, 2 en monophasé) */
+const CI={PVC:{3:{B1:1,C:2,E:3},2:{B1:2,C:4,E:5}},PR:{3:{B1:4,C:5,E:6},2:{B1:6,C:7,E:8}}};
+const IZ={PVC:{B1:COL[1],C:COL[2],E:COL[3]},PR:{B1:COL[4],C:COL[5],E:COL[6]}};
+const KT={PVC:{20:1.12,25:1.06,30:1,35:0.94,40:0.87,45:0.79,50:0.71},PR:{20:1.08,25:1.04,30:1,35:0.96,40:0.91,45:0.87,50:0.82}};
+const KG={B1:{1:1,2:0.8,3:0.7,4:0.65,6:0.55,9:0.5},C:{1:1,2:0.85,3:0.79,4:0.75,6:0.72,9:0.7},E:{1:1,2:0.88,3:0.82,4:0.77,6:0.73,9:0.72}};
+const INS=[6,10,13,16,20,25,32,40,50,63,80,100,125,160,200,250];
+const POSE={B1:'sous conduit en apparent',C:'fixé sur une paroi',E:'sur chemin de câbles perforé'};
+const DEF={sys:'tri',P:11,cos:0.85,L:60,pose:'C',iso:'PR',T:30,n:1,lim:5};
+const st=BT.state('cables',DEF);
+const kgf=(p,n)=>{const t=KG[p];let v=1;Object.keys(t).map(Number).sort((a,b)=>a-b).forEach(k=>{if(k<=n)v=t[k]});return v};
+function compute(){const tri=st.sys==='tri',U=tri?400:230,Ib=st.P*1000/((tri?Math.sqrt(3):1)*U*st.cos);
+const In=INS.find(v=>v>=Ib)||null,kt=KT[st.iso][st.T],kg=kgf(st.pose,st.n),k=kt*kg,col=CI[st.iso][tri?3:2][st.pose],tab=COL[col];
+const rho=st.iso==='PR'?0.02369:0.02221,Sr=S=>S===50?47.5:S,sin=Math.sqrt(1-st.cos*st.cos),du=S=>100*(tri?1:2)*(rho*st.L/Sr(S)*st.cos+0.00008*st.L*sin)*Ib/230;
+let ith=In?tab.findIndex(z=>z*k>=In):-1;let i=ith;while(i>=0&&i<SEC.length-1&&du(SEC[i])>st.lim)i++;
+const ok=i>=0&&du(SEC[Math.max(i,0)])<=st.lim;
+const S=i>=0?SEC[i]:null,Izt=i>=0?tab[i]:null,Iz=Izt?Izt*k:null,dU=S?du(S):null;
+const Lmax=S&&In?0.8*230*Sr(S)/(0.023*2*10*In):null;
+return{col,rho,tri,U,Ib,In,kt,kg,k,ith,i,S,Izt,Iz,dU,ok,Lmax,why:i>ith?'chute':'thermique',Sth:ith>=0?SEC[ith]:null}}
+const svg=document.getElementById('svg'),fig=document.getElementById('fig');let R;
+const L_=(a,b,c,d,col,w,ex)=>'<line x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+d+'" stroke="'+col+'" stroke-width="'+(w||2)+'"'+(ex||'')+'/>';
+const T=(x,y,t,a,sty)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+(a||'start')+'" dominant-baseline="middle"'+(sty?' style="'+sty+'"':'')+'>'+t+'</text>';
+function draw(W,H){if(!R||!R.In||!R.S){svg.innerHTML=T(W/2,H/2,'Hors du domaine de cet outil (au-delà de 250 A ou de 120 mm²)','middle');return}
+const x0=24,x1=W-24,max=Math.max(R.Iz,R.Izt,R.In)*1.18,X=v=>x0+(x1-x0)*v/max,ay=124;let s='';
+s+=T(x0,22,'Les courants','start','font-weight:600;font-size:14px');
+s+='<rect x="'+x0+'" y="'+(ay-7)+'" width="'+(x1-x0)+'" height="14" rx="3" fill="var(--panel)" stroke="var(--line)"/>';
+s+='<rect x="'+x0+'" y="'+(ay-7)+'" width="'+(X(R.Ib)-x0)+'" height="14" rx="3" fill="var(--ld)"/>';
+s+='<rect x="'+X(R.Ib)+'" y="'+(ay-7)+'" width="'+(X(R.In)-X(R.Ib))+'" height="14" fill="color-mix(in srgb,var(--ld) 35%,var(--panel))"/>';
+s+='<rect x="'+X(R.In)+'" y="'+(ay-7)+'" width="'+Math.max(0,X(R.Iz)-X(R.In))+'" height="14" fill="color-mix(in srgb,var(--ok) 35%,var(--panel))"/>';
+const mk=(v,row,lab,col)=>{const x=X(v),y=ay-22-row*20,a=x<x0+60?'start':x>x1-60?'end':'middle';return L_(x,ay-9,x,y+6,col,1.6)+T(x,y,lab,a,'font-weight:600;fill:'+col)};
+s+=mk(R.Ib,2,'Ib = '+fI(R.Ib),'var(--ld)')+mk(R.In,1,'In = '+R.In+NB+'A','var(--ink)')+mk(R.Iz,0,'Iz = '+fI(R.Iz),'var(--ok)');
+s+=L_(X(R.Izt),ay+9,X(R.Izt),ay+22,'var(--mute)',1.4,' stroke-dasharray="2 2"')+T(Math.min(X(R.Izt),x1-4),ay+32,'Iz tableau '+fI(R.Izt)+' × k = '+nf(R.k,3),X(R.Izt)>x1-120?'end':'middle','fill:var(--mute);font-size:12px');
+/* coupe du câble */
+const cy=H-82,cx=x0+70,r=Math.min(56,22+7.5*Math.sqrt(R.S));
+s+=T(x0,cy-r-18<160?160:cy-r-14,'Le câble retenu','start','font-weight:600;font-size:14px');
+s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="var(--metal)" stroke="var(--ink)" stroke-width="1.5"/>';
+const cores=R.tri?['var(--l1)','var(--l2)','var(--l3)']:['var(--l1)','var(--n)'],nc=cores.length,cr=r*(nc===3?.38:.42),cd=r*(nc===3?.46:.42);
+cores.forEach((c,i)=>{const a=-Math.PI/2+i*2*Math.PI/nc,px=cx+cd*Math.cos(a),py=cy+cd*Math.sin(a);s+='<circle cx="'+px+'" cy="'+py+'" r="'+cr+'" fill="var(--sheet)" stroke="var(--ink)"/><circle cx="'+px+'" cy="'+py+'" r="'+cr*.62+'" fill="var(--cu)"/>'});
+const tx=cx+r+18;
+s+=T(tx,cy-22,(R.tri?'3':'2')+' × '+nf(R.S)+' mm² Cu, '+(st.iso==='PR'?'PR':'PVC'),'start','font-weight:700;font-size:16px');
+s+=T(tx,cy-2,'Imposée par '+(R.why==='chute'?'la chute de tension':'l\'échauffement'),'start','fill:var(--mute)');
+/* chute de tension */
+const gx=tx,gw=Math.max(120,x1-gx),gy=cy+26,full=st.lim*2,f=Math.min(1,R.dU/full),bad=R.dU>st.lim;
+s+='<rect x="'+gx+'" y="'+gy+'" width="'+gw+'" height="12" rx="3" fill="var(--panel)" stroke="var(--line)"/><rect x="'+gx+'" y="'+gy+'" width="'+(gw*f)+'" height="12" rx="3" fill="'+(bad?'var(--fault)':'var(--ok)')+'"/>';
+s+=L_(gx+gw/2,gy-4,gx+gw/2,gy+16,'var(--ink)',2)+T(gx,gy+28,'ΔU = '+nf(R.dU,2)+' %','start','font-weight:600;fill:'+(bad?'var(--fault)':'var(--ok)'))+T(gx+gw/2+4,gy+28,'limite '+st.lim+' %','start','fill:var(--mute);font-size:12px');
+svg.innerHTML=s}
+const redraw=BT.onSize(fig,draw);
+const ctr=document.getElementById('ctrls');
+const fmt={L:v=>nf(v)+NB+'m'};
+function controls(){ctr.innerHTML=BT.seg('sys','Réseau',[['tri','Triphasé 400 V'],['mono','Monophasé 230 V']],st.sys)+BT.num('P','Puissance du récepteur',st.P,'kW',0.1,200,0.1,'Puissance absorbée (électrique).')+BT.seg('cos','cos φ',BT.withCur([[0.8,'0,8'],[0.85,'0,85'],[0.9,'0,9'],[0.95,'0,95'],[1,'1']],st.cos),st.cos)+BT.rng('L','Longueur du câble',5,300,1,st.L,fmt.L,'',true)
++BT.seg('pose','Mode de pose',[['B1','Sous conduit (B)'],['C','Fixé au mur (C)'],['E','Chemin de câbles (E)']],st.pose)+BT.seg('iso','Isolant',[['PVC','PVC (70 °C)'],['PR','PR / XLPE (90 °C)']],st.iso)
++BT.seg('T','Température ambiante',[[20,'20 °C'],[25,'25'],[30,'30'],[35,'35'],[40,'40'],[45,'45'],[50,'50 °C']],st.T)+BT.seg('n','Circuits groupés',BT.withCur([[1,'1'],[2,'2'],[3,'3'],[4,'4'],[6,'6'],[9,'9']],st.n),st.n,'Nombre de circuits posés ensemble.')
++BT.seg('lim','Chute de tension admise',BT.withCur([[3,'3 %'],[5,'5 %'],[6,'6 %'],[8,'8 %']],st.lim,nf(st.lim,2)+' %'),st.lim,'Réseau public : 3 % éclairage, 5 % autres usages. Poste privé : 6 % et 8 %.')}
+BT.bind(ctr,st,()=>update(),fmt);
+function update(){R=compute();const V=document.getElementById('verdict');
+if(!R.In){V.className='verdict danger';V.innerHTML='<h2>Courant trop élevé pour cet outil</h2><p>Ib = '+fI(R.Ib)+' dépasse 250 A : il faut des câbles en parallèle ou une gaine à barres.</p>'}
+else if(!R.S||!R.ok){V.className='verdict danger';V.innerHTML='<h2>Aucune section jusqu\'à 120 mm² ne convient</h2><p>Réduis la longueur, regroupe moins de circuits, ou passe en câbles en parallèle.</p>'}
+else{const lm=R.Lmax&&st.L>R.Lmax;V.className='verdict '+(lm?'warn':'ok');V.innerHTML='<h2>Section : '+nf(R.S)+NB+'mm² et disjoncteur '+R.In+NB+'A</h2><p>'+(R.why==='chute'?'L\'échauffement permettait '+nf(R.Sth)+' mm², mais la chute de tension impose '+nf(R.S)+' mm².':'C\'est l\'échauffement qui fixe la section ; la chute de tension est respectée.')+(lm?' Attention : en schéma TN, la longueur dépasse la Lmax ('+nf(R.Lmax,0)+' m) pour une courbe C : prévoir un DDR ou une section plus forte.':'')+'</p>'}
+const f=document.getElementById('figs');
+f.innerHTML=R.S?'<div><small>Courant d\'emploi Ib</small><span class="big">'+fI(R.Ib)+'</span></div><div><small>Calibre In</small><span class="big">'+R.In+NB+'A</span></div><div><small>Iz corrigé</small><span class="big">'+fI(R.Iz)+'</span></div><div><small>Chute de tension</small><span class="big" style="color:'+(R.dU>st.lim?'var(--fault)':'inherit')+'">'+nf(R.dU,2)+NB+'%</span></div>':'<div><small>Courant d\'emploi Ib</small><span class="big">'+fI(R.Ib)+'</span></div>';
+document.getElementById('cap').textContent=R.S?'Pose '+POSE[st.pose]+', '+st.T+' °C, '+st.n+' circuit'+(st.n>1?'s':'')+' groupé'+(st.n>1?'s':'')+' : le câble ne garde que '+nf(R.k*100,0)+' % de son courant admissible de référence.':'';
+const c=[];c.push('Ib = P / ('+(R.tri?'√3 × 400':'230')+' × cos φ) = '+nf(st.P*1000,0)+' / ('+(R.tri?'692,8':'230')+' × '+nf(st.cos,2)+') = '+fI(R.Ib));
+if(R.In){c.push('In = calibre normalisé juste au-dessus : '+R.In+' A');c.push('k = k température × k groupement = '+nf(R.kt,2)+' × '+nf(R.kg,2)+' = '+nf(R.k,3));c.push('Iz du tableau à atteindre : In / k = '+fI(R.In/R.k)+' (tableau 52H, colonne '+R.col+' : '+st.iso+(R.tri?'3':'2')+', '+(R.tri?'3':'2')+' conducteurs chargés)');
+if(R.S){c.push('Section thermique : '+nf(R.Sth)+' mm² (Iz tableau '+fI(COL[R.col][R.ith])+')');c.push('ΔU = '+(R.tri?'1':'2')+' × ('+(st.iso==='PR'?'0,02369':'0,02221')+' × '+nf(st.L)+' / '+nf(R.S===50?47.5:R.S)+' × '+nf(st.cos,2)+' + 0,08·10⁻³ × '+nf(st.L)+' × '+nf(Math.sqrt(1-st.cos*st.cos),2)+') × '+fI(R.Ib)+' = '+nf(R.dU*2.3,2)+' V, soit '+nf(R.dU,2)+' %');if(R.Lmax)c.push('Lmax en TN (courbe C, PE = phase), méthode conventionnelle de l\'UTE C 15-105 = 0,8 × 230 × '+nf(R.S===50?47.5:R.S)+' / (0,023 × 2 × 10 × '+R.In+') = '+nf(R.Lmax,0)+' m')}}
+document.getElementById('calc').innerHTML=c.map(t=>'<div>'+t+'</div>').join('');
+redraw();BT.save('cables',st);if(PJ)PJ.changed()}
+const TESTS=[['Moteur de 11 kW à 60 m',{sys:'tri',P:11,cos:0.85,L:60,pose:'C',iso:'PR',T:30,n:1,lim:5}],['Éclairage 3 kW en monophasé, 40 m',{sys:'mono',P:3,cos:0.95,L:40,pose:'B1',iso:'PVC',T:30,n:1,lim:3}],['Chemin de câbles chargé : 6 circuits',{n:6,pose:'E'}],['Local chaud : 45 °C',{T:45}],['Grande longueur : 180 m',{L:180}]];
+document.getElementById('tests').innerHTML=TESTS.map((t,i)=>'<button data-i="'+i+'">'+t[0]+'</button>').join('');
+document.getElementById('tests').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Object.assign(st,TESTS[+b.dataset.i][1]);controls();update();document.querySelector('.sheet').scrollIntoView({behavior:'smooth',block:'start'})});
+document.getElementById('reset').addEventListener('click',()=>{if(PJ&&PJ.on){PJ.reload();return}Object.assign(st,DEF);controls();update()});
+const KEYS=['sys','P','cos','L','pose','iso','T','n','lim'];let base=null,bsec=null;
+function pjFind(s,key){if(key==='tr')return{c:s.calc.tr.link,d:null};for(const b of s.boards)for(const d of b.deps)if(d.key===key)return{c:s.calc.deps[key],d,b};return{}}
+const PJ=BT.proj({label:'Liaison à étudier',cols:[BT.depCol,['Ib',(s,k)=>fI(BT.projFind(s,k).c.Ib)],['In',(s,k)=>{const c=BT.projFind(s,k).c;return c.djm?'Ir '+nf(c.In,1)+' A':c.In+' A'}],['Câble',(s,k)=>BT.esc(BT.projFind(s,k).c.cable)],['Iz',(s,k)=>fI(BT.projFind(s,k).c.Iz)],['Section fixée par',(s,k)=>BT.esc(BT.projFind(s,k).c.why)]],
+options:s=>BT.projDeps(s,{withTr:true}),
+def:(s,o)=>{let k=null,m=-1;o.forEach(x=>{const c=x.v==='tr'?null:s.calc.deps[x.v];if(c&&c.dUcum>m){m=c.dUcum;k=x.v}});return k},
+backup:()=>JSON.stringify(Object.fromEntries(KEYS.map(k=>[k,st[k]]))),
+restore:b=>{Object.assign(st,JSON.parse(b));controls();update()},
+load:(s,key)=>{const o=pjFind(s,key),c=o.c,d=o.d;if(!c)return;const r2=v=>Math.round(v*100)/100;
+st.sys=d&&d.ph==='mono'?'mono':'tri';st.P=d&&d.kind==='rec'?r2(d.m.P/(d.m.eta||1)):r2((key==='tr'?s.calc.tr.In:c.Ib)*Math.sqrt(3)*400*(c.cos||0.9)/1000);st.cos=r2(c.cos||0.9);
+st.L=Math.max(5,Math.round(key==='tr'?(s.tr&&s.tr.L!=null?s.tr.L:5):(d.L||5)));st.pose=s.opts.pose;st.iso='PR';st.T=s.opts.T;st.n=c.group||1;st.lim=r2(Math.max(0.5,c.lim-(c.dUcum-c.dU)));
+base=JSON.stringify(Object.fromEntries(KEYS.map(k=>[k,st[k]])));bsec={S:c.S,n:c.n||1,eta:d&&d.m?d.m.eta||1:1};controls();update()},
+diff:(s,key)=>{if(!base)return[];const B=JSON.parse(base),ch=KEYS.filter(k=>String(st[k])!==String(B[k]));if(!ch.length)return[];const R2=compute(),o=pjFind(s,key),out=[],nm=key==='tr'?'-W0':(o.d?o.d.label+' ('+o.d.tag+')':key);
+if(R2.S&&(R2.S!==bsec.S||bsec.n!==1))out.push({t:'over',key,S:R2.S,n:1,lab:'Section de '+nm+' : '+(bsec.n>1?bsec.n+' × ':'')+nf(bsec.S)+' → '+nf(R2.S)+' mm² (imposée)'+(ch.includes('L')?' ; la longueur simulée ('+nf(st.L)+' m) n\'est pas reportée':'')});
+if(o.d&&o.d.kind==='rec'&&(ch.includes('P')||ch.includes('cos'))){const a={t:'mach',id:o.d.ref,lab:o.d.ref+' : '};const t=[];if(ch.includes('P')){a.P=Math.round(st.P*bsec.eta*100)/100;t.push('P nominale '+nf(a.P,2)+' kW')}if(ch.includes('cos')){a.cos=st.cos;t.push('cos φ '+nf(st.cos,2))}a.lab+=t.join(', ');out.push(a)}
+if(ch.includes('pose'))out.push({t:'opt',k:'pose',v:st.pose,lab:'Mode de pose '+st.pose+' pour tout le projet'});
+if(ch.includes('T'))out.push({t:'opt',k:'T',v:st.T,lab:'Température ambiante '+st.T+' °C pour tout le projet'});return out},
+info:(s,key)=>{const o=pjFind(s,key),c=o.c;if(!c)return '';return 'Dans le projet : câble '+BT.esc(c.cable)+' (section fixée par '+BT.esc(c.why)+'), Iz '+fI(c.Iz)+', ΔU de la ligne '+nf(c.dU,2)+' %, cumulée '+nf(c.dUcum,2)+' %. Ici, la limite est ce qui reste du budget de chute de tension ('+nf(st.lim,2)+' %).'+(c.why&&c.why.indexOf('Lmax')>=0?' Le projet vérifie aussi la longueur maximale (Id ≥ Im), que cet onglet ne calcule pas.':'')},
+note:'Seuls la section, la puissance et le cos φ du récepteur, le mode de pose et la température sont reportables.'});
+controls();update();
+}
+</script>
+</body>
+</html>

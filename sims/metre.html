@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Métré et chiffrage</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+[hidden]{display:none!important}
+.gob,.gob2{min-height:44px;padding:0 14px;border:1px solid var(--n);border-radius:8px;background:transparent;color:var(--n);font-weight:600;font-size:14px}.gob2{background:var(--n);color:#fff}
+.empty{padding:28px 18px;text-align:center;color:var(--mute)}.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.mt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.mt th,.mt td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
+.mt th:first-child,.mt td:first-child{text-align:left}
+.mt thead th{font-size:12px;color:var(--mute);font-weight:600}
+.mt tr.sec td{background:var(--panel);font-weight:700;text-align:left}
+.mt tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+.mt td small{display:block;color:var(--mute);font-size:12px}
+.mt input{width:6.5em;min-height:38px;font-size:15px;text-align:right;padding:0 6px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--sheet)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:18px;align-items:start}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+.res2{display:grid;gap:12px;position:sticky;top:12px}
+.kvl{display:grid;gap:6px;font-size:15px;font-variant-numeric:tabular-nums}.kvl div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:4px}.kvl div.t{font-weight:700;border-bottom:2px solid var(--ink)}
+.kvl input{width:5em;min-height:36px;text-align:right}
+@media(max-width:600px){.mt .hm{display:none}}
+</style>
+</head>
+<body data-tab="metre">
+<header class="band"><div class="wrap">
+<h1>Métré et chiffrage</h1>
+<p class="lede">Les quantités sortent de ton étude : longueurs de câbles par type, appareils et enveloppes de chaque tableau, terres, chemins de câbles, poste de livraison. Les heures viennent de ratios que tu peux régler. Saisis tes prix une fois : ils sont gardés dans ta bibliothèque de prix pour tous tes projets.</p>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap top">
+<div class="tw" id="tab"></div>
+<aside class="res2" id="side"></aside>
+</div></main>
+<section class="band" style="padding-top:0"><div class="wrap">
+<details id="ratd"><summary>Ratios de temps (heures)</summary><div id="rat" style="margin-top:10px"></div></details>
+<div class="learn" style="margin-top:18px">
+<div><h2>Ce qu'il faut retenir</h2><ul>
+<li>Le métré se fait depuis l'implantation, pas à vue : longueurs réelles par les chemins de câbles, plus les remontées et une marge de coupe.</li>
+<li>Le matériel ne fait souvent que 40 à 60 % du prix : la main d'œuvre (études, câblage des armoires, chantier, essais) pèse lourd et dépend de ratios à caler sur tes chantiers passés.</li>
+<li>Ajoute les aléas (imprévus techniques) et la marge séparément : on sait ainsi ce qui est un risque et ce qui est un choix commercial.</li>
+<li>Le prix d'un câble varie avec le cuivre : date tes prix et mets-les à jour avant chaque offre.</li>
+</ul></div>
+<div><h2>À vérifier avant d'envoyer une offre</h2><ul>
+<li>Les longueurs estimées hors chemins de câbles (récepteurs non placés).</li>
+<li>Ce qui n'est pas dans l'étude : chemins de câbles (largeur, supports), fourreaux, tranchées, percements, signalisation, éclairage de sécurité.</li>
+<li>Les prestations : dossier, formation, nacelle, déplacements, consignation, travail de nuit ou à l'arrêt de production.</li>
+</ul></div></div>
+<details><summary>Hypothèses</summary><ul>
+<li>Câbles : longueur de l'étude × nombre de câbles en parallèle, + 5 % de coupe, arrondie aux 5 m.</li>
+<li>Matériel des tableaux : nomenclature de l'onglet Armoires (dimensions et calibres indicatifs).</li>
+<li>Poste de livraison : cellules, transformateur, enveloppe et câbles HTA de l'onglet Poste HTA (préfabriqué ou local maçonné). Le raccordement au réseau est chiffré par le distributeur selon son barème : reporte son devis.</li>
+<li>Terre : boucle de l'onglet Armoires › Réseau de terre ; Cu nu 25 mm² le long des chemins de câbles ; liaisons équipotentielles estimées à 4 × 10 m.</li>
+<li>Ratios de temps et taux horaire : ordres de grandeur à remplacer par ton historique. Aucun prix de matériel n'est fourni : saisis les tiens.</li>
+</ul></details>
+<nav class="nextnav" id="nextnav"></nav>
+</div></section>
+<script src="../shared.js"></script>
+<script src="armoire.js"></script>
+<script src="poste.js"></script>
+<script src="../libs/xlsx.full.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),esc=BT.esc,nf=BT.nf;
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const J=(k,d)=>{try{return Object.assign({},d,JSON.parse(LS.get(k)||'{}'))}catch(e){return Object.assign({},d)}};
+let snap=null;const inFrame=window.parent!==window,post=m=>{if(inFrame)window.parent.postMessage(m,'*')};
+const RDEF={etFix:8,etDep:0.75,armFix:4,mod:0.75,mccb:1.5,starter:1.5,vfd:3,borne:0.1,c16:0.06,c95:0.12,cBig:0.2,r16:0.3,r95:0.8,rBig:1.5,tray:0.35,poseSol:4,poseMur:2,esDep:0.3,esTab:2,terre:0.06,cep:0.45,pstPose:16,pstCell:3,htaExt:4,pstMes:8};
+const RLAB={etFix:'Études : forfait par projet',etDep:'Études : par départ (schéma, calcul, repérage)',armFix:'Armoire : préparation (plaque, goulottes, rails)',mod:'Câblage : départ modulaire',mccb:'Câblage : départ boîtier moulé',starter:'Câblage : départ-moteur',vfd:'Câblage : variateur',borne:'Câblage : par borne',c16:'Tirage câble ≤ 16 mm² (par m)',c95:'Tirage câble 25 à 95 mm² (par m)',cBig:'Tirage câble > 95 mm² (par m)',r16:'Raccordement câble ≤ 16 mm² (2 extrémités)',r95:'Raccordement câble 25 à 95 mm²',rBig:'Raccordement câble > 95 mm²',tray:'Pose de chemin de câbles (par m)',poseSol:'Pose d\'une armoire au sol',poseMur:'Pose d\'un coffret mural',esDep:'Essais : par départ',cep:'Pose de canalisation préfabriquée (par m, supports compris)',esTab:'Essais : par tableau',terre:'Pose de conducteur de terre (par m)',pstPose:'Poste HTA : mise en place du poste et du transformateur (manutention, calage, terre)',pstCell:'Poste HTA : par cellule (raccordement, réglages)',htaExt:'Poste HTA : par jeu d\'extrémités HTA (3 phases)',pstMes:'Poste HTA : essais et mise en service avec le distributeur'};
+let R=J('atelierbt-ratios',RDEF),PX=J('atelierbt-prix',{}),FIN=J('atelierbt-fin',{taux:60,alea:5,marge:15});
+const SEC=[1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240,300];
+function model(){if(!snap||snap.empty)return null;const C=snap.calc,L=[],H=[];const add=(sec,nm,u,q,o)=>L.push(Object.assign({sec,nm,u,q},o||{}));
+/* câbles */const cab=new Map();const addC=(c,len)=>{if(!c||!c.cable)return;const base=String(c.cable).replace(/^\d+ × \((.*)\)$/,'$1'),q=(len||0)*(c.n||1);const o=cab.get(base)||{q:0,S:c.S,n:0};o.q+=q;o.n+=(c.n||1);cab.set(base,o)};
+if(C.tr&&C.tr.link)addC(C.tr.link,C.tr.link.L);
+snap.boards.forEach(b=>b.deps.forEach(d=>{const c=C.deps[d.key];if(c&&!c.spare)addC(c,c.L)}));
+let hC=0,hR=0;let hCep=0;[...cab.entries()].sort((a,b)=>a[1].S-b[1].S).forEach(([k,o])=>{const q=Math.ceil(o.q*1.05/5)*5;if(/^Canalisation/.test(k)){add('Canalisations préfabriquées',k.replace('Canalisation préfabriquée','Canalisation électrique préfabriquée'),'m',q);add('Canalisations préfabriquées','Boîte d\'alimentation et embout de fermeture ('+k.replace('Canalisation préfabriquée ','')+')','u',o.n);hCep+=q*R.cep+o.n*R.r95;return}add('Câbles U1000 R2V','Câble U1000 R2V '+k,'m',q);hC+=q*(o.S<=16?R.c16:o.S<=95?R.c95:R.cBig);hR+=o.n*(o.S<=16?R.r16:o.S<=95?R.r95:R.rBig)});
+/* tableaux */const nom=new Map();let hArm=0,hPose=0,nTab=0,nDep=0;
+snap.boards.forEach(b=>{if(b.kind==='tr')return;const A=window.ARM.build(snap,b.id,(snap.encl||{})[b.id]);if(!A||A.fail)return;nTab++;
+A.nom.forEach(x=>{const k=x.nm;const o=nom.get(k)||{q:0};o.q+=x.q;nom.set(k,o)});hArm+=R.armFix+A.F.rows.length*0.5;hPose+=A.E.fam==='c'?R.poseMur:R.poseSol*A.E.cells;
+A.units.forEach(u=>u.parts.forEach(p=>{if((p.ty==='mcb'||p.ty==='fuse')&&u.cls!=='arr')hArm+=R.mod;else if(p.ty==='mccb'||p.ty==='acb'||p.ty==='fsw')hArm+=R.mccb;else if(p.ty==='starter')hArm+=R.starter;else if(p.ty==='vfd')hArm+=R.vfd;else if(/^term/.test(p.ty))hArm+=R.borne}));nDep+=A.deps.length});
+[...nom.entries()].forEach(([k,o])=>add('Tableaux et armoires',k,'u',o.q));
+/* terre et cheminement */const st=Object.assign({},window.ARM.SDEF,(snap.encl||{}).__site||{}),tl=Math.round(snap.trayLen||0);
+const loop=st.type==='piquets'?0:st.L;if(st.type==='piquets')add('Terre et cheminements','Piquet de terre '+st.Lp+' m','u',st.n);
+add('Terre et cheminements','Câblette Cu nu 25 mm² (prise de terre, conducteur de terre, chemins de câbles)','m',Math.ceil((loop+10+tl)*1.05/5)*5);
+add('Terre et cheminements','Barrette de mesure et borne principale de terre','u',1);
+const S2=window.ARM.site(snap,(snap.encl||{}).__site);add('Terre et cheminements','Conducteur vert-jaune '+(S2?S2.LEP:16)+' mm² (liaisons équipotentielles)','m',40);
+if(tl>0)add('Terre et cheminements','Chemin de câbles (largeur et supports à définir)','m',Math.ceil(tl*1.05/5)*5);
+/* poste de livraison */let hPst=null;const PM=window.PST&&C.tr?(()=>{try{return window.PST.build(snap,(snap.encl||{}).__poste)}catch(e){return null}})():null;
+if(PM){const sp='Poste de livraison HTA/BT',T=PM.tr,pf=PM.S.type==='pref',fN=x=>nf(x,1);const CN={IM:'Cellule HTA IM '+PM.U+' kV : interrupteur-sectionneur, sectionneur de terre, VPIS',QM:'Cellule HTA QM : combiné interrupteur-fusibles, sectionneur de terre, bobine de déclenchement',DM1:'Cellule HTA DM1 : disjoncteur, sectionneur, relais de protection 51/51N et TC',GBC:'Cellule HTA de comptage : TC et TT de comptage',NSM:'Cellule HTA NSM : permutation automatique normal / secours (2 interrupteurs motorisés, automatisme)',CM:'Cellule HTA CM : transformateurs de tension protégés par fusibles (mesure de la tension résiduelle)'};
+const nC={};PM.cells.forEach(c=>nC[c.ty]=(nC[c.ty]||0)+1);Object.keys(nC).forEach(t=>add(sp,CN[t],'u',nC[t]));const nQM=nC.QM||0;if(nQM)add(sp,'Fusibles HTA '+fN(PM.fus)+' A '+PM.U+' kV (jeu de 3 + jeu de rechange par cellule QM)','jeu',2*nQM);
+add(sp,'Transformateur '+PM.Sn+' kVA '+PM.U+' kV / 410 V Dyn11, '+(T.dry?'sec enrobé avec sondes et relais de température':'à huile avec relais DGPT2'),'u',PM.nT||1);
+add(sp,pf?'Poste préfabriqué béton '+nf(PM.room.ext.L/1000,0)+' × '+nf(PM.room.ext.W/1000,1)+' m (enveloppe, portes, grilles, éclairage'+(T.oil?', bac de rétention':'')+')':'Aménagement du local maçonné : porte d\'accès, porte de manutention, grilles de ventilation, caniveaux, éclairage','ens',1);
+if(!pf&&T.oil)add(sp,'Bac de rétention ≥ '+T.oil+' L sous le transformateur','u',PM.nT||1);add(sp,'Grillage de protection du transformateur avec serrure à clé (verrouillage avec le sectionneur de terre)','ens',PM.nT||1);
+if(pf)add(sp,'Génie civil : fouille, lit de sable, fourreaux d\'entrée des câbles','ens',1);
+add(sp,'Câble HTA unipolaire Al 12/20 kV 50 mm² (cellule de protection → transformateur, 3 conducteurs)','m',Math.ceil((PM.htaLs||[PM.htaL]).reduce((a,b)=>a+b,0)*3/5)*5);add(sp,'Extrémités HTA (jeu de 3), côté cellule et côté transformateur','jeu',2*(PM.nT||1));
+if(pf)add(sp,'Tableau BT du poste : enveloppe, jeu de barres, support du comptage (Q0 compté avec le TGBT)','u',1);
+const per=2*(PM.room.L+PM.room.W)/1000;add(sp,'Câblette Cu nu 25 mm² : ceinture de terre du poste et liaisons des masses','m',Math.ceil((per+8)/5)*5);add(sp,'Barre de terre du poste et barrette de coupure','u',1);
+add(sp,'Équipements de sécurité : tapis isolant, gants, perche à corps, VAT HTA, pancartes, schéma affiché','ens',1);add(sp,'Contribution au raccordement HTA (devis du distributeur)','ens',1);
+hPst=R.pstPose+R.pstCell*PM.cells.length+R.htaExt*2+R.pstMes}
+/* main d'œuvre */const nAll=Object.values(C.deps).filter(c=>c&&!c.spare).length;
+H.push(['Études et plans',R.etFix+R.etDep*nAll]);if(hPst)H.push(['Poste de livraison : pose, raccordements HTA, mise en service',hPst]);if(hCep)H.push(['Pose des canalisations préfabriquées',hCep]);H.push(['Câblage des armoires en atelier',hArm],['Pose des tableaux',hPose],['Tirage des câbles',hC],['Raccordements',hR],['Pose des terres',(loop+10+tl+40)*R.terre],['Pose des chemins de câbles',tl*R.tray],['Essais et mise en service',R.esDep*nAll+R.esTab*nTab]);
+return{L,H,nDep:nAll,nTab}}
+function money(v){return nf(v,0)+' €'}
+function render(){const M=model();if(!M){$('tab').innerHTML='<div class="empty"><b>Pas de projet calculé</b>Le métré se fait à partir de ton étude.<div style="margin-top:12px"><button class="gob2" data-x="demo">Charger l\'exemple d\'usine</button></div></div>';$('side').innerHTML='';$('rat').innerHTML='';return}
+let h='<table class="mt"><thead><tr><th>Désignation</th><th>Qté</th><th class="hm">Unité</th><th>Prix unitaire</th><th>Total</th></tr></thead><tbody>',cur=null,mat=0,miss=0;
+M.L.forEach((l,i)=>{if(l.sec!==cur){cur=l.sec;h+='<tr class="sec"><td colspan="5">'+esc(cur)+'</td></tr>'}const p=PX[l.nm];const t=p!=null?p*l.q:null;if(t!=null)mat+=t;else miss++;
+h+='<tr><td>'+esc(l.nm)+'</td><td>'+nf(l.q,0)+'</td><td class="hm">'+l.u+'</td><td><input inputmode="decimal" data-p="'+i+'" value="'+(p!=null?String(p).replace('.',','):'')+'" placeholder="€" aria-label="Prix unitaire"></td><td>'+(t!=null?money(t):'—')+'</td></tr>'});
+let hrs=0;h+='<tr class="sec"><td colspan="5">Main d\'œuvre</td></tr>'+M.H.map(x=>{hrs+=x[1];return '<tr><td>'+esc(x[0])+'</td><td>'+nf(x[1],1)+'</td><td class="hm">h</td><td>'+nf(FIN.taux,0)+' €/h</td><td>'+money(x[1]*FIN.taux)+'</td></tr>'}).join('');
+const mo=hrs*FIN.taux,base=mat+mo,al=base*FIN.alea/100,cr=base+al,pv=cr/(1-FIN.marge/100);
+h+='<tr class="tot"><td>Total matériel'+(miss?'<small>'+miss+' ligne'+(miss>1?'s':'')+' sans prix</small>':'')+'</td><td></td><td class="hm"></td><td></td><td>'+money(mat)+'</td></tr><tr class="tot"><td>Total main d\'œuvre</td><td>'+nf(hrs,0)+'</td><td class="hm">h</td><td></td><td>'+money(mo)+'</td></tr></tbody></table>';
+$('tab').innerHTML=h;
+$('side').innerHTML='<div class="verdict '+(miss?'warn':'')+'"><h2>'+money(pv)+' HT</h2><p>'+(miss?'Prix de vente partiel : '+miss+' ligne'+(miss>1?'s':'')+' de matériel sans prix.':'Prix de vente calculé avec tes prix et tes ratios.')+'</p></div>'
++'<div class="box"><div class="kvl"><div><span>Matériel</span><b>'+money(mat)+'</b></div><div><span>Main d\'œuvre ('+nf(hrs,0)+' h × <input inputmode="decimal" data-f="taux" value="'+FIN.taux+'" aria-label="Taux horaire"> €/h)</span><b>'+money(mo)+'</b></div><div><span>Aléas <input inputmode="decimal" data-f="alea" value="'+FIN.alea+'" aria-label="Aléas en %"> %</span><b>'+money(al)+'</b></div><div><span>Coût de revient</span><b>'+money(cr)+'</b></div><div><span>Marge <input inputmode="decimal" data-f="marge" value="'+FIN.marge+'" aria-label="Marge en %"> % du prix</span><b>'+money(pv-cr)+'</b></div><div class="t"><span>Prix de vente HT</span><b>'+money(pv)+'</b></div></div></div>'
++'<p class="note">'+M.nTab+' tableaux, '+M.nDep+' départs. Part du matériel : '+(pv>0?nf(100*mat/Math.max(base,1),0):'—')+' % du coût direct.</p><button class="gob2" data-x="xls">Exporter le chiffrage (Excel)</button>';
+$('rat').innerHTML='<table class="mt"><tbody>'+Object.keys(RDEF).map(k=>'<tr><td>'+esc(RLAB[k])+'</td><td><input inputmode="decimal" data-r="'+k+'" value="'+String(R[k]).replace('.',',')+'"></td><td class="hm">h</td></tr>').join('')+'</tbody></table><p class="note">Ratios gardés dans ta bibliothèque (ce navigateur). <button class="gob" data-x="rdef">Revenir aux ratios d\'origine</button></p>';
+render.M=M}
+const num=s=>{const v=parseFloat(String(s).replace(/\s/g,'').replace(',','.'));return isFinite(v)?v:null};
+let rq=0;const later=()=>{if(rq)return;rq=1;setTimeout(()=>{rq=0;render()},0)};
+document.addEventListener('change',e=>{const t=e.target,M=render.M;if(t.dataset.p!=null&&M){const l=M.L[+t.dataset.p],v=num(t.value);if(v==null)delete PX[l.nm];else PX[l.nm]=v;LS.set('atelierbt-prix',JSON.stringify(PX));later()}
+else if(t.dataset.f){const v=num(t.value);if(v!=null){FIN[t.dataset.f]=v;LS.set('atelierbt-fin',JSON.stringify(FIN));later()}}
+else if(t.dataset.r){const v=num(t.value);if(v!=null){R[t.dataset.r]=v;LS.set('atelierbt-ratios',JSON.stringify(R));later()}}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const x=b.dataset.x;if(x==='demo')post({demo:true});else if(x==='rdef'){R=Object.assign({},RDEF);LS.set('atelierbt-ratios','{}');render()}else if(x==='xls')exportXls()});
+function exportXls(){const X=window.XLSX,M=render.M;if(!X||!M)return;const d=[['Chiffrage · '+(snap.name||'')],['Prix et ratios saisis par l\'utilisateur ; quantités issues de l\'étude.'],[],['Désignation','Unité','Quantité','Prix unitaire (€)','Total (€)']];let r=d.length;const mr=[];
+M.L.forEach(l=>{r++;d.push([l.nm,l.u,l.q,PX[l.nm]!=null?PX[l.nm]:'',{f:'IF(D'+r+'="","",C'+r+'*D'+r+')'}]);mr.push(r)});
+d.push(['Main d\'œuvre']);r++;const hr=[];M.H.forEach(x=>{r++;d.push([x[0],'h',+x[1].toFixed(1),FIN.taux,{f:'C'+r+'*D'+r}]);hr.push(r)});
+const sum=a=>a.length?'SUM(E'+a[0]+':E'+a[a.length-1]+')':'0';r++;d.push(['Total matériel','','','',{f:sum(mr)}]);const rm=r;r++;d.push(['Total main d\'œuvre','','','',{f:sum(hr)}]);const rh=r;
+r++;d.push(['Aléas (%)','',FIN.alea,'',{f:'(E'+rm+'+E'+rh+')*C'+r+'/100'}]);const ra=r;r++;d.push(['Coût de revient','','','',{f:'E'+rm+'+E'+rh+'+E'+ra}]);const rc=r;r++;d.push(['Marge (% du prix de vente)','',FIN.marge,'',{f:'E'+rc+'/(1-C'+r+'/100)-E'+rc}]);const rmg=r;r++;d.push(['Prix de vente HT','','','',{f:'E'+rc+'+E'+rmg}]);
+const ws=X.utils.aoa_to_sheet(d);ws['!cols']=[{wch:70},{wch:7},{wch:10},{wch:15},{wch:14}];const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Chiffrage');const buf=X.write(wb,{bookType:'xlsx',type:'array'});
+const name=String(snap.name||'projet').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-chiffrage.xlsx';
+if(inFrame)post({save:{filename:name,data:new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));a.download=name;a.click()}}
+window.addEventListener('message',e=>{const d=e.data;if(d&&typeof d==='object'&&d.snap){snap=d.snap;const ae=document.activeElement;if(ae&&ae.matches&&ae.matches('input'))return;render()}});
+render();post({needSnap:true});
+}
+</script>
+</body>
+</html>

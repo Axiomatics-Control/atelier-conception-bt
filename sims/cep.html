@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canalisations préfabriquées</title>
+<link rel="stylesheet" href="../shared.css">
+<style>.fig svg{width:100%;height:auto;display:block}.fig text{font:500 13px Barlow,system-ui,sans-serif;fill:var(--ink)}.fig .mu{fill:var(--mute);font-size:12px}.fig .b{font-weight:700}
+.cmp{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.cmp th,.cmp td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}.cmp th:first-child,.cmp td:first-child{text-align:left}.cmp thead th{font-size:13px;color:var(--mute)}.cmp td.w{color:var(--ok);font-weight:700}</style>
+</head>
+<body data-tab="cep">
+<header class="band"><div class="wrap">
+<h1>Canalisations préfabriquées : une gaine à barres au lieu de câbles</h1>
+<p class="lede">Une canalisation électrique préfabriquée, c'est un jeu de barres isolé dans une enveloppe métallique, posé comme un chemin de câbles, avec des prises de dérivation tout du long. Pour une ligne de machines, on la compare ici à la solution classique : un câble par machine depuis le tableau.</p>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap main">
+<section class="sheet" aria-label="Les deux solutions"><div class="fig" id="fig"></div><p class="cap" id="cap"></p></section>
+<section class="res"><div class="verdict info" id="verdict"></div><div class="box"><h3>Comparaison</h3><div id="cmp"></div></div><div class="box"><h3>Le calcul</h3><div class="calc" id="calc"></div></div></section>
+</div></main>
+<section class="band" style="padding-top:0"><div class="wrap"><div class="tools"><h2 style="margin:0">La ligne de machines</h2></div><div class="ctrls" id="ctrls"></div></div></section>
+<section class="band" style="padding-top:0"><div class="wrap learn">
+<div><h2>Ce qu'il faut retenir</h2><ul>
+<li>On choisit la canalisation sur son calibre : In ≥ courant d'emploi de toute la ligne (avec le foisonnement ks), corrigé par la température (calibres donnés en général à 35 °C).</li>
+<li>Avec des charges réparties le long du parcours, la chute de tension vaut environ la moitié de celle d'une charge unique en bout. Les canalisations à barres « en sandwich » ont une très faible réactance, ce qui limite encore la chute de tension.</li>
+<li>Chaque dérivation est protégée dans son coffret (fusibles ou disjoncteur) : on vérifie la protection, la chute de tension et le courant de défaut jusqu'à la machine comme pour un départ normal.</li>
+<li>Tenue au court-circuit : l'Icc à l'origine doit rester sous la tenue Icw de la canalisation, ou la canalisation doit être associée au disjoncteur amont dans la table de coordination du constructeur.</li>
+<li>Elle est intéressante dès qu'il y a beaucoup de récepteurs le long d'une ligne, que l'implantation change souvent, ou pour les forts courants (liaison transformateur → TGBT). Pour deux ou trois machines, le câble reste moins cher.</li>
+</ul></div>
+<div><h2>Dans ton projet</h2><ul>
+<li>Dans « Étude de projet », étape 6, ouvre le détail d'un départ ou de la liaison -W0 et choisis « Liaison : canalisation préfabriquée ». Le calcul, l'unifilaire, la Fiche récepteur, l'armoire et le métré en tiennent compte.</li>
+<li id="pj">Aucun départ de ton projet n'utilise encore de canalisation préfabriquée.</li>
+</ul></div></div>
+<div class="wrap"><details><summary>Hypothèses</summary><ul>
+<li>Machines identiques, régulièrement espacées le long de la ligne, alimentées depuis un tableau à une extrémité ; 5 m de câble de descente par machine en solution canalisation.</li>
+<li>Câbles : U1000 R2V cuivre sur chemin de câbles (pose E), tous les câbles groupés sur le même chemin ; ρ1 = 0,02369 Ω·mm²/m (PR en service), λ = 0,08 mΩ/m, courants admissibles du tableau 52H.</li>
+<li>Canalisation : canalisations fictives de référence de l'UTE C 15-500 (tableau A3 : Rb1 et Xb par calibre, courant assigné à 30 °C) ; à remplacer par le catalogue du constructeur. Charges réparties : Kc = (n + 1) / 2n.</li>
+</ul></details><nav class="nextnav" id="nextnav"></nav></div></section>
+<script src="../shared.js"></script>
+<script src="calc.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),nf=BT.nf,fI=BT.fI;
+const SEC=CALC.SEC,IZE=CALC.IZF.E[3],Sr=CALC.Sr,KG={1:1,2:.88,3:.82,4:.77,5:.75,6:.73,7:.73,8:.72,9:.72},K1={25:1.04,30:1,35:.96,40:.91,45:.87};
+const MOD=[2,3,4,6,10,13,16,20,25,32,40,50,63,80,100,125,160,200,250],CEP=CALC.CEPT.map(r=>r[0]);
+const cepD=I=>{const r=CALC.CEPT.find(x=>x[0]===I)||CALC.CEPT[CALC.CEPT.length-1];return{R1:r[2],X:r[3]}};/* canalisations de référence de l'UTE C 15-500, tableau A3 */
+const st=BT.state('cep',{n:8,P:7.5,cos:0.85,L:60,T:35});let snap=null;
+const ksA=n=>n<=1?1:n<=3?0.9:n<=5?0.8:n<=9?0.7:0.6;
+function calc(){const n=st.n,cos=st.cos,sin=Math.sqrt(1-cos*cos),Ibm=st.P*1000/(Math.sqrt(3)*400*cos),In=MOD.find(v=>v>=Ibm)||Ibm,k1=K1[st.T]||1,k2=n>=9?0.72:KG[n]||1,Izr=In/(k1*k2);
+let i=IZE.findIndex(z=>z>=Izr);if(i<0)i=IZE.length-1;const S=SEC[i];let tot=0,dmax=0;for(let j=1;j<=n;j++){const Li=st.L*(j-0.5)/n+5;tot+=Li;const d=100*(0.02369*Li/Sr(S)*cos+0.08e-3*Li*sin)*Ibm/230;dmax=Math.max(dmax,d)}
+const ks=ksA(n),Ibt=ks*n*Ibm,kt=st.T<=30?1:1-0.01*(st.T-30),Kc=(n+1)/(2*n),Ic=CEP.find(v=>v*kt>=Ibt)||CEP[CEP.length-1],c=cepD(Ic),dA=100*(c.R1*st.L*cos+c.X*st.L*sin)/1000*Ibt*Kc/230;
+const Sd=SEC[Math.max(0,IZE.findIndex(z=>z*k1>=In))],dDrop=100*(0.02369*5/Sr(Sd)*cos)*Ibm/230;
+return{Kc,n,Ibm,In,k1,k2,Izr,S,tot,dmax,ks,Ibt,kt,Ic,c,dA,dTot:dA+dDrop,Sd,dDrop}}
+function draw(R){const W=720,H=330;let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Canalisation préfabriquée et câbles en étoile">';
+const x0=70,x1=W-30,n=R.n,xs=j=>x0+20+(x1-x0-20)*(j+0.5)/n;
+s+='<text x="10" y="22" class="b">Canalisation préfabriquée</text><rect x="10" y="40" width="48" height="56" rx="4" fill="var(--sheet)" stroke="var(--ink)" stroke-width="2"/><text x="34" y="72" text-anchor="middle" class="b">TD</text>';
+s+='<rect x="'+x0+'" y="56" width="'+(x1-x0)+'" height="16" rx="3" fill="#c27d3a" stroke="#7a4a1c"/><line x1="58" y1="64" x2="'+x0+'" y2="64" stroke="var(--ink)" stroke-width="3"/>';
+for(let j=0;j<n;j++){const x=xs(j);s+='<rect x="'+(x-9)+'" y="72" width="18" height="16" fill="#3a3f46"/><line x1="'+x+'" y1="88" x2="'+x+'" y2="118" stroke="var(--ink)" stroke-width="1.6"/><circle cx="'+x+'" cy="130" r="11" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.6"/><text x="'+x+'" y="134" text-anchor="middle" style="font-size:11px">M</text>'}
+s+='<text x="'+x0+'" y="52" class="mu">'+R.Ic+' A, '+nf(st.L)+' m, une dérivation par machine</text>';
+const y2=200;s+='<text x="10" y="'+(y2-14)+'" class="b">Un câble par machine</text><rect x="10" y="'+y2+'" width="48" height="56" rx="4" fill="var(--sheet)" stroke="var(--ink)" stroke-width="2"/><text x="34" y="'+(y2+32)+'" text-anchor="middle" class="b">TD</text>';
+for(let j=0;j<n;j++){const x=xs(j),yy=y2+8+j*(40/n);s+='<polyline points="58,'+yy+' '+(x-4)+','+yy+' '+(x-4)+','+(y2+88)+'" fill="none" stroke="var(--cu,#c27d3a)" stroke-width="1.4"/><circle cx="'+x+'" cy="'+(y2+100)+'" r="11" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.6"/><text x="'+x+'" y="'+(y2+104)+'" text-anchor="middle" style="font-size:11px">M</text>'}
+s+='<text x="'+(x0+150)+'" y="'+(y2-14)+'" class="mu">'+n+' câbles '+(R.S<=35?'4G':'4×')+nf(R.S)+', '+nf(R.tot,0)+' m au total</text>';return s+'</svg>'}
+function render(){const R=calc();$('fig').innerHTML=draw(R);$('cap').textContent=R.n+' machines de '+nf(st.P)+' kW sur '+nf(st.L)+' m.';
+const better=R.dTot<R.dmax;$('verdict').innerHTML='<h2>Canalisation '+R.Ic+' A ou '+R.n+' câbles de '+nf(R.S)+' mm²</h2><p>'+(R.n>=5?'Avec '+R.n+' machines en ligne, la canalisation devient intéressante : un seul départ au tableau, moins de câble, et on déplace une machine sans retirer de câble.':'Avec seulement '+R.n+' machine'+(R.n>1?'s':'')+', les câbles restent en général plus simples et moins chers.')+'</p>';
+const row=(l,a,b,wa)=>'<tr><td>'+l+'</td><td class="'+(wa===true?'w':'')+'">'+a+'</td><td class="'+(wa===false?'w':'')+'">'+b+'</td></tr>';
+$('cmp').innerHTML='<table class="cmp"><thead><tr><th></th><th>Canalisation</th><th>Câbles</th></tr></thead><tbody>'+row('Départs au tableau','1','+'+R.n,true)+row('Longueur posée',nf(st.L,0)+' m + '+R.n+' × 5 m',nf(R.tot,0)+' m de câble',true)+row('ΔU jusqu\'à la machine la plus loin',nf(R.dTot,2)+' %',nf(R.dmax,2)+' %',R.dTot<=R.dmax)+row('Groupement des câbles','—','k2 = '+nf(R.k2,2),true)+row('Déplacer une machine','on déplace la dérivation','on retire et repose le câble',true)+'</tbody></table>';
+$('calc').innerHTML=['Une machine : Ib = '+nf(st.P)+' kW / (√3 × 400 × '+nf(st.cos,2)+') = '+fI(R.Ibm)+' → protection '+R.In+' A.',
+'Câbles : '+R.n+' câbles sur le même chemin → k2 = '+nf(R.k2,2)+', k1 = '+nf(R.k1,2)+' ; Iz ≥ '+R.In+' / '+nf(R.k1*R.k2,2)+' = '+fI(R.Izr)+' → '+nf(R.S)+' mm² (section thermique). ΔU de la machine la plus loin : '+nf(R.dmax,2)+' %'+(R.dmax>3?' : il faudrait relever la section des câbles les plus longs, ce qui renchérit encore la solution câbles.':'.'),
+'Canalisation : ks = '+nf(R.ks,1)+' pour '+R.n+' machines → Ib = '+nf(R.ks,1)+' × '+R.n+' × '+fI(R.Ibm)+' = '+fI(R.Ibt)+(R.kt<1?' ; k1 = '+nf(R.kt,2):'')+' → calibre '+R.Ic+' A (R ≈ '+nf(R.c.R1,3)+' mΩ/m, X ≈ '+nf(R.c.X,3)+' mΩ/m).',
+'ΔU de la canalisation, charges réparties sur '+R.n+' dérivations : 100 × (Rb1 L cos φ + Xb L sin φ) × Ib × Kc / 230, Kc = (n + 1) / 2n = '+nf(R.Kc,2)+' (UTE C 15-500 § 13) = '+nf(R.dA,2)+' % ; + descente de 5 m en '+nf(R.Sd)+' mm² : '+nf(R.dDrop,2)+' % → '+nf(R.dTot,2)+' %.'].map(t=>'<div>'+t+'</div>').join('')}
+function ctrls(){$('ctrls').innerHTML=BT.seg('n','Nombre de machines',[[2,'2'],[4,'4'],[6,'6'],[8,'8'],[12,'12']],st.n)+BT.seg('P','Puissance d\'une machine',[[2.2,'2,2 kW'],[4,'4 kW'],[7.5,'7,5 kW'],[15,'15 kW'],[30,'30 kW']],st.P)+BT.seg('L','Longueur de la ligne',[[30,'30 m'],[60,'60 m'],[100,'100 m'],[150,'150 m']],st.L)+BT.seg('cos','cos φ',[[0.8,'0,8'],[0.85,'0,85'],[0.9,'0,9']],st.cos)+BT.seg('T','Température ambiante',[[30,'30 °C'],[35,'35 °C'],[40,'40 °C'],[45,'45 °C']],st.T)}
+BT.bind($('ctrls'),st,()=>{BT.save('cep',st);render()});
+function proj(){const el=$('pj');if(!snap||snap.empty||!snap.calc){return}const L=[];if(snap.calc.tr&&snap.calc.tr.link&&snap.calc.tr.link.cep)L.push('-W0 : '+snap.calc.tr.link.cable);snap.boards.forEach(b=>b.deps.forEach(d=>{const c=snap.calc.deps[d.key];if(c&&c.cep)L.push('='+b.code+' '+d.tag+' '+(d.kind==='board'?'='+d.label:d.label)+' : '+c.cable+(c.cep.rep?' (charges réparties)':''))}));
+el.textContent=L.length?'Dans ton projet : '+L.join(' ; ')+'.':'Aucun départ de ton projet n\'utilise encore de canalisation préfabriquée.'}
+window.addEventListener('message',e=>{const d=e.data;if(d&&typeof d==='object'&&d.snap){snap=d.snap;proj()}});
+ctrls();render();if(window.parent!==window)window.parent.postMessage({needSnap:true},'*');
+}
+</script>
+</body>
+</html>

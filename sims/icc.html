@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Court-circuit</title>
+<link rel="stylesheet" href="../shared.css">
+<style>.fig{height:380px}</style>
+</head>
+<body data-tab="icc">
+<header class="band"><div class="wrap">
+<h1>Court-circuit : l'Icc diminue à chaque impédance traversée</h1>
+<p class="lede">Méthode des impédances : on additionne les résistances et les réactances du réseau amont, du transformateur, des câbles et des disjoncteurs jusqu'au point étudié. L'Icc maximal fixe le pouvoir de coupure ; l'Icc minimal vérifie que la protection coupe bien.</p>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap main">
+<section class="sheet" aria-label="Icc le long de l'installation">
+<div class="cols" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+<div class="fig" id="fig"><svg id="svg" role="img" aria-label="Schéma unifilaire et courants de court-circuit aux points A, B et C"></svg></div>
+<p class="cap" id="cap"></p>
+</section>
+<section class="res">
+<div class="verdict" id="verdict"></div>
+<div class="figs" id="figs"></div>
+<div class="box"><h3>Impédances cumulées</h3><div class="scroll"><table class="tbl" id="tbl"></table></div></div>
+<div class="box"><h3>Le calcul</h3><div class="calc" id="calc"></div></div>
+</section>
+</div></main>
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="tools"><h2 style="margin:0">Paramètres</h2><button class="ghost" id="reset">Réinitialiser</button></div>
+<div class="ctrls" id="ctrls"></div>
+</div></section>
+<section class="band" style="padding-top:0">
+<div class="wrap learn">
+<div><h2>Ce qu'il faut retenir</h2><ul>
+<li>Le transformateur fixe l'essentiel de l'Icc au tableau général : plus il est puissant, plus l'Icc est fort.</li>
+<li>Le pouvoir de coupure d'un disjoncteur doit dépasser l'Icc maximal à l'endroit où il est installé (un Icc triphasé franc, câbles froids).</li>
+<li>Chaque mètre de câble ajoute de l'impédance : l'Icc s'effondre au bout des longues lignes de petite section. C'est l'Icc minimal qu'on compare au seuil magnétique (la Lmax).</li>
+<li>Sur les gros câbles, la réactance compte autant que la résistance ; sur les petits, c'est la résistance qui domine.</li>
+</ul></div>
+<div><h2>À tester</h2><div class="tests" id="tests"></div></div>
+</div>
+<div class="wrap"><details><summary>Hypothèses</summary><ul>
+<li>Méthode des impédances des guides UTE C 15-500 et C 15-105 : Icc triphasé maximal Ik3 = c max × m × U0 / √(R² + X²), avec c max = 1,05, m = 1,05 et U0 = 230 V (soit 253,6 V).</li>
+<li>Réseau amont : ZQ = (m Un)² / Scc = 420² / Scc, XQ = 0,995 ZQ, RQ = 0,1 XQ.</li>
+<li>Transformateur : ZT = ucc × 420² / Sn ; RT = 0,31 ZT et XT = 0,95 ZT en l'absence des valeurs du constructeur (immergé : ucc 4 % jusqu'à 630 kVA, 6 % au-delà ; sec : 6 %).</li><li>Câbles : R = ρ0 L / S avec ρ0 = 18,51 mΩ·mm²/m à 20 °C (50 mm² comptés 47,5 mm²), X = 0,08 mΩ/m.</li>
+<li>Câbles cuivre : R = ρ L / S avec ρ = 18,51 mΩ·mm²/m (20 °C) pour l'Icc maximal ; X = 0,08 mΩ/m. Chaque disjoncteur ajoute X = 0,15 mΩ.</li>
+<li>Icc minimal en bout de départ (défaut phase-PE, schéma TN, PE de même section) : méthode conventionnelle 0,8 × U0 × S / (ρ × 2 × L), ρ = 22,5 mΩ·mm²/m.</li>
+</ul></details>
+<nav class="nextnav" id="nextnav"></nav></div>
+</section>
+<script src="../shared.js"></script>
+<script src="calc.js"></script>
+<script>
+{
+const NB=BT.NB,nf=BT.nf,fI=BT.fI;
+const SEC=[1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240];
+const TR=[160,250,400,630,800,1000,1250,1600];
+const PDC=[6,10,15,25,36,50,70,100];
+const DEF={scc:500,Sn:630,L1:10,S1:240,n1:2,L2:50,S2:16,pdcG:25,pdc1:25};
+const st=BT.state('icc',DEF);
+/* UTE C 15-500 : Ik3 max = c max × m × U0 / Z, (m Un)² = 420² pour les impédances du réseau et du transformateur */
+const UMAX=1.05*1.05*230,MU2=420*420,Sr=S=>S===50?47.5:S;
+function compute(){const ucc=st.Sn<=630?4:6;
+const Za=MU2/(st.scc*1e6)*1000,Xa=0.995*Za,Ra=0.1*Xa;
+const Zt=ucc/100*MU2/(st.Sn*1000)*1000,Rt=0.31*Zt,Xt=0.95*Zt;
+const Rc1=18.51*st.L1/(Sr(st.S1)*st.n1),Xc1=0.08*st.L1/st.n1,Xd=0.15,Rc2=18.51*st.L2/Sr(st.S2),Xc2=0.08*st.L2;
+const A={R:Ra+Rt,X:Xa+Xt},B={R:A.R+Rc1,X:A.X+Xc1+Xd},C={R:B.R+Rc2,X:B.X+Xc2+Xd};
+const ik=p=>UMAX/Math.hypot(p.R,p.X)*1000;
+const Ikmin=0.8*230*Sr(st.S2)/(0.023*2*st.L2);
+return{ucc,Za,Ra,Xa,Zt,Rt,Xt,Rc1,Xc1,Rc2,Xc2,Xd,A,B,C,IA:ik(A),IB:ik(B),IC:ik(C),Ikmin,In:Math.round(st.Sn*1000/(Math.sqrt(3)*400))}}
+const svg=document.getElementById('svg'),fig=document.getElementById('fig');let R;
+/* ---------- mode « Mon projet » : du transformateur jusqu'au bout du départ choisi ---------- */
+let CH=null,CB=null;const SECX=[1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240,300],TRX=[100,160,250,315,400,500,630,800,1000,1250,1600,2000,2500],esc=BT.esc;
+function computeChain(){const ucc=CH.ucc||(CH.Sn<=630?4:6),Za=MU2/(CH.scc*1e6)*1000,Xa=0.995*Za,Ra=0.1*Xa,Zt=ucc/100*MU2/(CH.Sn*1000)*1000,Rt=0.31*Zt,Xt=0.95*Zt;
+const ik=(r,x)=>UMAX/Math.hypot(r,x)*1000;let r=Ra+Rt,x=Xa+Xt;const pts=[{nm:'A',lab:'Bornes BT du transformateur',R:r,X:x,Ik:ik(r,x),pdc:CH.segs[0].pdc,dev:'Q0'}],rows=[];
+CH.segs.forEach((g,i)=>{const rc=18.51*g.L/(g.n*Sr(g.S)),xc=0.08*g.L/g.n;r+=rc;x+=xc;rows.push({g,rc,xc});const nx=CH.segs[i+1];pts.push({nm:String.fromCharCode(66+i),lab:i===CH.segs.length-1&&g.kind==='rec'?'Bout du départ ('+g.to+')':'Jeu de barres '+g.to.split(' ')[0],R:r,X:x,Ik:ik(r,x),pdc:nx?nx.pdc:null,dev:nx?nx.dev:''})});
+const f=CH.segs[CH.segs.length-1],rg=CH.regime,R1=CALC.RHO1,ttN=rg==='TT'&&f.neutral,tt2=rg==='TT'&&!f.neutral;let Rf=Ra+Rt,Xf=Xa+Xt;
+CH.segs.forEach((g,i)=>{const rp=R1*g.L/(g.n*Sr(g.S)),xx=0.08*g.L/g.n;if(ttN){Rf+=2*rp;Xf+=2*xx}else if(tt2){Rf+=rp;Xf+=xx}else{Rf+=rp+(i===0?0:R1*g.L/(g.n*Sr(CALC.SPEstd(g.S))));Xf+=i===0?xx:2*xx}});
+const al=rg==='IT'?(f.neutral?0.5:0.86):1,Ucal=0.95*1.05*230*(tt2?Math.sqrt(3)/2:al),Id=1000*Ucal/Math.hypot(Rf,Xf);
+return{ucc,Za,Ra,Xa,Zt,Rt,Xt,pts,rows,Id,Im:CH.Im,In:Math.round(CH.Sn*1000/(Math.sqrt(3)*400))}}
+function drawChain(W,H){const P=R.pts;let s='';const cx=Math.min(96,W*.22),bx=cx+70,bw=W-bx-20,n=P.length,y0=104,y1=H-58,ys=P.map((_,i)=>n>1?y0+(y1-y0)*i/(n-1):y0),max=Math.max(...P.map(p=>Math.max(p.Ik,p.pdc?p.pdc*1000:0)))*1.08;
+s+=T(cx,14,'Réseau HTA '+CH.scc+' MVA','middle','font-weight:600;font-size:12px');
+s+=L_(cx,22,cx,38,'var(--ink)')+'<circle cx="'+cx+'" cy="52" r="14" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cx="'+cx+'" cy="70" r="14" fill="none" stroke="var(--ink)" stroke-width="2"/>'+T(cx-20,61,CH.Sn+' kVA','end','font-size:12px');
+s+=L_(cx,84,cx,ys[n-1]-6,'var(--l1)',3);
+const brk=(y,lab)=>'<rect x="'+(cx-8)+'" y="'+(y-8)+'" width="16" height="16" fill="var(--sheet)" stroke="var(--ink)" stroke-width="2"/>'+L_(cx-5,y-5,cx+5,y+5,'var(--ink)',1.6)+L_(cx-5,y+5,cx+5,y-5,'var(--ink)',1.6)+T(cx-14,y,lab,'end','font-weight:600;font-size:12px');
+P.forEach((p,i)=>{const y=ys[i];if(i>0&&i<n-1)s+=L_(cx-40,y,cx+30,y,'var(--ink)',5);if(i<n-1){const g=CH.segs[i],yb=i===0?y+(ys[1]-y)*.25:y+(ys[i+1]-y)*.3;s+=brk(yb,p.dev||'');const ym=(yb+ys[i+1])/2;s+=T(cx-12,ym-2,nf(g.L,0)+' m','end','font-size:12px')+T(cx-12,ym+13,(g.n>1?g.n+'×':'')+nf(g.S)+' mm²','end','font-size:12px')}});
+s+='<rect x="'+(cx-22)+'" y="'+(ys[n-1]-6)+'" width="44" height="22" rx="3" fill="var(--metal)" stroke="var(--ink)"/>';
+s+=T(bx,14,'Icc triphasé maximal','start','font-weight:600;font-size:14px');
+P.forEach((p,i)=>{const y=ys[i],w=bw*p.Ik/max;s+='<circle cx="'+cx+'" cy="'+y+'" r="5" fill="var(--fault)"/>'+T(cx+12,y-12,p.nm,'start','font-weight:700;fill:var(--fault)');
+s+=L_(cx+8,y,bx-4,y,'var(--mute)',1,' stroke-dasharray="2 3"')+T(bx,y-20,esc(p.lab),'start','font-size:12px;fill:var(--mute)');
+s+='<rect x="'+bx+'" y="'+(y-9)+'" width="'+w+'" height="18" rx="3" fill="var(--fault)" fill-opacity=".85"/>';const inside=w>110;s+=T(inside?bx+8:bx+w+8,y,fk(p.Ik),'start','font-weight:700;'+(inside?'fill:#fff;stroke:none':''));
+if(p.pdc){const px=bx+bw*p.pdc*1000/max,ok=p.pdc*1000>=p.Ik;s+=L_(px,y-14,px,y+14,ok?'var(--ok)':'var(--fault)',3)+T(Math.min(px,bx+bw-2),y+24,'PdC '+esc(p.dev)+' : '+p.pdc+' kA','end','font-size:12px;font-weight:600;fill:'+(ok?'var(--ok)':'var(--fault)'))}});
+const okId=R.Id>=R.Im;s+=T(bx,ys[n-1]+36,'Icc minimal en bout : '+fI(R.Id)+(R.Im?' · '+(CH&&CH.fu?'courant de fusion des '+CH.fu+' ':'seuil magnétique ')+fI(R.Im)+(okId?' : la protection coupe à temps':' : trop faible, la protection ne coupe pas à temps'):''),'start','font-size:12px;font-weight:600;fill:'+(okId?'var(--ok)':'var(--fault)'));
+svg.innerHTML=s}
+function controlsChain(){ctr.innerHTML=BT.seg('pscc','Puissance de court-circuit du réseau HTA',[[250,'250 MVA'],[500,'500 MVA']],CH.scc)+'<div class="ctl"><label for="c-ptr">Transformateur</label><select id="c-ptr" data-ptr="1">'+TRX.map(v=>'<option value="'+v+'"'+(v===CH.Sn?' selected':'')+'>'+v+' kVA (ucc '+(v<=630?4:6)+' %)'+(CB&&CB.Sn===v?'  (projet)':'')+'</option>').join('')+'</select></div>'
++CH.segs.map((g,i)=>'<div class="ctl"><label for="cs-'+i+'">'+esc(g.lab)+' → '+esc(g.to.split(' ')[0])+'<output>'+nf(g.L,0)+' m</output></label><select id="cs-'+i+'" data-seg="'+i+'">'+SECX.map(v=>'<option value="'+v+'"'+(v===g.S?' selected':'')+'>'+(g.n>1?g.n+' × ':'')+nf(v)+' mm²'+(CB&&CB.S[i]===v?'  (projet)':'')+'</option>').join('')+'</select></div>').join('')}
+function updateChain(){R=computeChain();const bad=R.pts.filter(p=>p.pdc&&p.pdc*1000<p.Ik),okId=R.Id>=R.Im,V=document.getElementById('verdict');
+V.className='verdict '+(bad.length?'danger':okId?'ok':'warn');
+V.innerHTML=bad.length?'<h2>Pouvoir de coupure insuffisant</h2><p>'+bad.map(p=>esc(p.dev)+' ('+p.pdc+' kA) au point '+p.nm+' pour '+fk(p.Ik)).join(' ; ')+'. Il faut un appareil plus robuste, ou une filiation validée par le constructeur.</p>':!okId?'<h2>Pouvoirs de coupure suffisants, mais Id trop faible en bout</h2><p>Le défaut en bout de ligne ('+fI(R.Id)+') n\'atteint pas '+(CH&&CH.fu?'le courant de fusion des fusibles':'le seuil magnétique')+' ('+fI(R.Im)+') : section plus forte, ligne plus courte, ou différentiel.</p>':'<h2>Pouvoirs de coupure suffisants</h2><p>Chaque appareil coupe le courant de court-circuit de l\'endroit où il est installé, et le défaut en bout de ligne fait déclencher la protection.</p>';
+const P=R.pts;document.getElementById('figs').innerHTML='<div><small>Icc en A (transfo)</small><span class="big">'+fk(P[0].Ik)+'</span></div><div><small>Icc au TGBT</small><span class="big">'+fk(P[1]?P[1].Ik:P[0].Ik)+'</span></div><div><small>Icc au bout</small><span class="big">'+fk(P[P.length-1].Ik)+'</span></div><div><small>Courant nominal du transfo</small><span class="big">'+R.In+NB+'A</span></div>';
+document.getElementById('cap').textContent='Du transformateur au bout du départ, l\'Icc passe de '+fk(P[0].Ik)+' à '+fk(P[P.length-1].Ik)+' : chaque câble ajoute son impédance.';
+const row=(nm,r,x,c)=>'<tr'+(c?' class="t"':'')+'><td>'+nm+'</td><td>'+nf(r,2)+'</td><td>'+nf(x,2)+'</td></tr>';
+document.getElementById('tbl').innerHTML='<thead><tr><th>Élément</th><th>R (mΩ)</th><th>X (mΩ)</th></tr></thead><tbody>'+row('Réseau HTA',R.Ra,R.Xa)+row('Transformateur '+CH.Sn+' kVA',R.Rt,R.Xt)+row('Total en A',P[0].R,P[0].X,1)+R.rows.map((q,i)=>row(esc(q.g.lab)+' ('+nf(q.g.L,0)+' m)',q.rc,q.xc)+row('Total en '+P[i+1].nm,P[i+1].R,P[i+1].X,1)).join('')+'</tbody>';
+document.getElementById('calc').innerHTML=['ZQ = 420² / '+CH.scc+' MVA = '+nf(R.Za,3)+' mΩ ; ZT = '+R.ucc+' % × 420² / '+CH.Sn+' kVA = '+nf(R.Zt,2)+' mΩ (RT = 0,31 ZT, XT = 0,95 ZT)','Câble : R = 18,51 × L / (n × S) mΩ (cuivre à 20 °C), X = 0,08 mΩ/m'].concat(P.map(p=>'Icc '+p.nm+' = 253,6 / √('+nf(p.R,2)+'² + '+nf(p.X,2)+'²) = '+fk(p.Ik))).concat(['Courant minimal en bout ('+(CH.regime==='TT'?'court-circuit':'défaut')+', méthode des impédances du projet, '+CH.regime+') = '+fI(R.Id)]).map(t=>'<div>'+t+'</div>').join('');
+redraw();if(PJ)PJ.changed()}
+function renderTests(){const el=document.getElementById('tests');if(CH){el.innerHTML='<p class="note" style="margin:0">En mode projet, change le transformateur ou une section : les Icc se recalculent à chaque tableau, et chaque pouvoir de coupure est vérifié à l\'endroit où l\'appareil est installé.</p>';return}el.innerHTML=TESTS.map((t,i)=>'<button data-i="'+i+'">'+t[0]+'</button>').join('')}
+
+const L_=(a,b,c,d,col,w,ex)=>'<line x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+d+'" stroke="'+col+'" stroke-width="'+(w||2)+'"'+(ex||'')+'/>';
+const T=(x,y,t,a,sty)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+(a||'start')+'" dominant-baseline="middle"'+(sty?' style="'+sty+'"':'')+'>'+t+'</text>';
+const fk=I=>nf(I/1000,I<10000?2:1)+NB+'kA';
+function draw(W,H){if(CH){drawChain(W,H);return}let s='';const cx=Math.min(96,W*.22),bx=cx+70,bw=W-bx-20;
+const pts=[['A','Bornes BT du transfo',R.IA,st.pdcG,'QG'],['B','Tableau général (TGBT)',R.IB,st.pdc1,'Q1'],['C','Bout du départ',R.IC,null,'']];
+const ys=[96,196,316],max=Math.max(R.IA,st.pdcG*1000,st.pdc1*1000)*1.08;
+/* unifilaire vertical */
+s+=T(cx,14,'Réseau HTA '+st.scc+' MVA','middle','font-weight:600;font-size:12px');
+s+=L_(cx,22,cx,38,'var(--ink)')+'<circle cx="'+cx+'" cy="'+52+'" r="14" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cx="'+cx+'" cy="'+70+'" r="14" fill="none" stroke="var(--ink)" stroke-width="2"/>'+T(cx-20,61,st.Sn+' kVA','end','font-size:12px');
+s+=L_(cx,84,cx,ys[1]-24,'var(--l1)',3);
+const brk=(y,lab)=>'<rect x="'+(cx-8)+'" y="'+(y-8)+'" width="16" height="16" fill="var(--sheet)" stroke="var(--ink)" stroke-width="2"/>'+L_(cx-5,y-5,cx+5,y+5,'var(--ink)',1.6)+L_(cx-5,y+5,cx+5,y-5,'var(--ink)',1.6)+T(cx-14,y,lab,'end','font-weight:600');
+s+=brk(118,'QG')+T(cx-14,150,'câble '+nf(st.L1)+' m','end','font-size:12px');
+s+=L_(cx-46,ys[1],cx+30,ys[1],'var(--ink)',5)+T(cx-50,ys[1],'TGBT','end','font-weight:600;font-size:12px');
+s+=L_(cx,ys[1],cx,ys[2]-6,'var(--l1)',3)+brk(ys[1]+26,'Q1')+T(cx-14,ys[1]+70,'câble '+nf(st.L2)+' m','end','font-size:12px');
+s+='<rect x="'+(cx-22)+'" y="'+(ys[2]-6)+'" width="44" height="26" rx="3" fill="var(--metal)" stroke="var(--ink)"/>';
+/* barres d'Icc */
+s+=T(bx,14,'Icc triphasé maximal','start','font-weight:600;font-size:14px');
+pts.forEach((p,i)=>{const y=ys[i],w=bw*p[2]/max;
+s+='<circle cx="'+cx+'" cy="'+y+'" r="5" fill="var(--fault)"/>'+T(cx+12,y-12,p[0],'start','font-weight:700;fill:var(--fault)');
+s+=L_(cx+8,y,bx-4,y,'var(--mute)',1,' stroke-dasharray="2 3"');
+s+=T(bx,y-22,p[1],'start','font-size:12px;fill:var(--mute)');
+s+='<rect x="'+bx+'" y="'+(y-10)+'" width="'+w+'" height="20" rx="3" fill="var(--fault)" fill-opacity=".85"/>';
+const inside=w>110;s+=T(inside?bx+8:bx+w+8,y,fk(p[2]),'start','font-weight:700;'+(inside?'fill:#fff;stroke:none':''));
+if(p[3]){const px=bx+bw*p[3]*1000/max,ok=p[3]*1000>=p[2];s+=L_(px,y-16,px,y+16,ok?'var(--ok)':'var(--fault)',3)+T(Math.min(px,bx+bw-2),y+26,'PdC '+p[4]+' : '+p[3]+' kA','end','font-size:12px;font-weight:600;fill:'+(ok?'var(--ok)':'var(--fault)'))}});
+s+=T(bx,ys[2]+40,'Icc minimal en bout (phase-neutre, méthode conventionnelle) : '+fI(R.Ikmin),'start','font-size:12px;fill:var(--mute)');
+svg.innerHTML=s}
+const redraw=BT.onSize(fig,draw);
+const ctr=document.getElementById('ctrls'),fmt={L1:v=>nf(v)+NB+'m',L2:v=>nf(v)+NB+'m'};
+function controls(){if(CH){controlsChain();return}ctr.innerHTML=BT.seg('scc','Puissance de court-circuit du réseau HTA',[[250,'250 MVA'],[500,'500 MVA']],st.scc)+BT.sel('Sn','Transformateur',TR,st.Sn,v=>v+NB+'kVA (ucc '+(v<=630?4:6)+' %)')
++BT.rng('L1','Liaison transfo → TGBT',2,60,1,st.L1,fmt.L1,'',true)+BT.sel('S1','Section par phase',SEC,st.S1,v=>nf(v)+NB+'mm²')+BT.seg('n1','Câbles en parallèle par phase',[[1,'1'],[2,'2'],[3,'3'],[4,'4']],st.n1)
++BT.rng('L2','Départ TGBT → récepteur',2,300,1,st.L2,fmt.L2,'',true)+BT.sel('S2','Section du départ',SEC,st.S2,v=>nf(v)+NB+'mm²')
++BT.seg('pdcG','Pouvoir de coupure du général QG',PDC.map(v=>[v,v+' kA']),st.pdcG)+BT.seg('pdc1','Pouvoir de coupure du départ Q1',PDC.map(v=>[v,v+' kA']),st.pdc1)}
+BT.bind(ctr,st,()=>update(),fmt);
+ctr.addEventListener('change',e=>{if(!CH)return;const t=e.target;if(t.dataset.seg!=null){CH.segs[+t.dataset.seg].S=+t.value;update()}else if(t.dataset.ptr){CH.Sn=+t.value;update()}});
+ctr.addEventListener('click',e=>{const b=e.target.closest('.seg button[data-k=pscc]');if(!b||!CH)return;CH.scc=+b.dataset.v;controls();update()});
+function update(){if(CH){updateChain();return}R=compute();const okG=st.pdcG*1000>=R.IA,ok1=st.pdc1*1000>=R.IB,V=document.getElementById('verdict');
+V.className='verdict '+(okG&&ok1?'ok':'danger');
+V.innerHTML=okG&&ok1?'<h2>Pouvoirs de coupure suffisants</h2><p>QG coupe '+st.pdcG+' kA pour '+fk(R.IA)+' en A ; Q1 coupe '+st.pdc1+' kA pour '+fk(R.IB)+' au TGBT.</p>':'<h2>Pouvoir de coupure insuffisant</h2><p>'+(!okG?'QG ('+st.pdcG+' kA) ne peut pas couper les '+fk(R.IA)+' du point A. ':'')+(!ok1?'Q1 ('+st.pdc1+' kA) ne peut pas couper les '+fk(R.IB)+' du TGBT : il exploserait. Choisis un pouvoir de coupure plus élevé, ou une association (filiation) validée par le constructeur.':'')+'</p>';
+document.getElementById('figs').innerHTML='<div><small>Icc en A (transfo)</small><span class="big">'+fk(R.IA)+'</span></div><div><small>Icc en B (TGBT)</small><span class="big">'+fk(R.IB)+'</span></div><div><small>Icc en C (bout du départ)</small><span class="big">'+fk(R.IC)+'</span></div><div><small>Courant nominal du transfo</small><span class="big">'+R.In+NB+'A</span></div>';
+document.getElementById('cap').textContent='Le départ de '+nf(st.L2)+' m en '+nf(st.S2)+' mm² fait passer l\'Icc de '+fk(R.IB)+' au tableau à '+fk(R.IC)+' au bout : '+nf((1-R.IC/R.IB)*100,0)+' % de moins.';
+const row=(n,r,x,c)=>'<tr'+(c?' class="t"':'')+'><td>'+n+'</td><td>'+nf(r,2)+'</td><td>'+nf(x,2)+'</td></tr>';
+document.getElementById('tbl').innerHTML='<thead><tr><th>Élément</th><th>R (mΩ)</th><th>X (mΩ)</th></tr></thead><tbody>'+row('Réseau HTA',R.Ra,R.Xa)+row('Transformateur',R.Rt,R.Xt)+row('Total en A',R.A.R,R.A.X,1)+row('Liaison + QG',R.Rc1,R.Xc1+R.Xd)+row('Total en B',R.B.R,R.B.X,1)+row('Départ + Q1',R.Rc2,R.Xc2+R.Xd)+row('Total en C',R.C.R,R.C.X,1)+'</tbody>';
+document.getElementById('calc').innerHTML=['ZQ = 420² / '+st.scc+' MVA = '+nf(R.Za,3)+' mΩ','ZT = '+R.ucc+' % × 420² / '+st.Sn+' kVA = '+nf(R.Zt,2)+' mΩ (RT = 0,31 ZT = '+nf(R.Rt,2)+', XT = 0,95 ZT = '+nf(R.Xt,2)+')','Icc A = 1,05 × 1,05 × 230 / √('+nf(R.A.R,2)+'² + '+nf(R.A.X,2)+'²) = '+fk(R.IA),'Icc B = '+fk(R.IB)+' ; Icc C = '+fk(R.IC),'Icc min en C (méthode conventionnelle de l\'UTE C 15-105, phase-neutre) = 0,8 × 230 × '+nf(Sr(st.S2))+' / (0,023 × 2 × '+nf(st.L2)+') = '+fI(R.Ikmin)].map(t=>'<div>'+t+'</div>').join('');
+redraw();BT.save('icc',st);if(PJ)PJ.changed()}
+const TESTS=[['Gros transfo : 1600 kVA',{Sn:1600,S1:240,n1:4}],['Petit transfo : 250 kVA',{Sn:250,S1:120,n1:1}],['Départ en 6 kA de pouvoir de coupure',{pdc1:6}],['Long départ en petite section : 150 m en 4 mm²',{L2:150,S2:4}],['TGBT éloigné du transfo : 50 m',{L1:50}]];
+renderTests();
+document.getElementById('tests').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Object.assign(st,DEF,TESTS[+b.dataset.i][1]);controls();update();document.querySelector('.sheet').scrollIntoView({behavior:'smooth',block:'start'})});
+document.getElementById('reset').addEventListener('click',()=>{if(PJ&&PJ.on){PJ.reload();return}Object.assign(st,DEF);controls();update()});
+const PJ=BT.proj({label:'Jusqu\'où suivre le court-circuit',cols:[BT.depCol,['Icc au tableau',(s,k)=>nf(BT.projFind(s,k).c.Ik,1)+' kA'],['PdC',(s,k)=>BT.projFind(s,k).c.pdc+' kA'],['Icc en bout',(s,k)=>nf(BT.projFind(s,k).c.Ik_end,1)+' kA'],['Id / Im',(s,k)=>{const c=BT.projFind(s,k).c;return fI(c.Id)+' / '+fI(c.Im)+' '+BT.okMark(c.Id>=c.Im)}]],
+options:s=>BT.projDeps(s,{withTr:true}),
+def:(s,o)=>{let k=null,m=Infinity;o.forEach(x=>{const c=x.v==='tr'?null:s.calc.deps[x.v];if(c&&c.Im&&c.Id/c.Im<m){m=c.Id/c.Im;k=x.v}});return k},
+backup:()=>JSON.stringify(st),
+restore:b=>{CH=null;CB=null;Object.assign(st,JSON.parse(b));renderTests();controls();update()},
+load:(s,key)=>{const ch=BT.projChain(s,key);if(!ch.length)return;const C=s.calc,f=ch[ch.length-1];
+CH={scc:s.opts.scc,Sn:C.tr.Sn,ucc:C.tr.ucc,regime:s.opts.regime,Im:f.c.Im,fu:f.c.fuse?f.c.fuse.ty:'',Id:f.c.Id,segs:ch.map(g=>({key:g.key,lab:g.lab,from:g.from,to:g.to+(g.kind==='rec'&&g.toName?' '+g.toName:''),L:g.L,S:g.S,n:g.n,kind:g.kind,pdc:g.key==='tr'?C.tr.Q0.pdc:g.c.pdc,dev:g.key==='tr'?'Q0':g.from+' '+(g.d?g.d.tag:''),neutral:!(g.d&&g.d.type==='moteur')}))};
+CH.segs.forEach((g,i)=>{if(i>0)g.dev=(ch[i].d?ch[i].from+' '+ch[i].d.tag:'')});CB={Sn:CH.Sn,scc:CH.scc,S:CH.segs.map(g=>g.S)};renderTests();controls();update()},
+diff:(s,key)=>{if(!CH||!CB)return[];const out=[];if(CH.Sn!==CB.Sn)out.push({t:'opt',k:'trS',v:CH.Sn,lab:'Transformateur imposé : '+CH.Sn+' kVA (au lieu de '+CB.Sn+')'});if(CH.scc!==CB.scc)out.push({t:'opt',k:'scc',v:CH.scc,lab:'Réseau HTA : '+CH.scc+' MVA'});
+CH.segs.forEach((g,i)=>{if(g.S!==CB.S[i])out.push({t:'over',key:g.key,S:g.S,n:g.n,lab:'Section de '+g.lab+' : '+nf(CB.S[i])+' → '+nf(g.S)+' mm² (imposée)'})});return out},
+info:(s,key)=>{const C=s.calc,c=key==='tr'?C.tr.link:C.deps[key];if(!c)return '';return 'Dans le projet : transformateur '+C.tr.Sn+' kVA, Icc aux bornes '+nf(C.tr.Q0.Ik,1)+' kA'+(key!=='tr'?', Icc au tableau du départ '+nf(c.Ik,1)+' kA (pouvoir de coupure '+c.pdc+' kA), Id en bout '+fI(c.Id):'')+'. Les pouvoirs de coupure affichés sont ceux choisis par l\'étude.'},
+note:'Les pouvoirs de coupure se recalculent dans l\'étude à partir de ces Icc.'});
+controls();update();
+}
+</script>
+</body>
+</html>

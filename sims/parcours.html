@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parcours de conception</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+.fig{height:540px}
+.pill{cursor:pointer}
+.pill rect{fill:var(--sheet);stroke:var(--ink);stroke-width:1.4}
+.pill:hover rect,.pill:focus-visible rect{fill:var(--panel);stroke-width:2.2}
+.pill:focus{outline:none}
+.steps{margin:0;padding-left:22px;display:grid;gap:10px}
+.steps b{display:block}
+.steps span{color:var(--mute);font-size:15px}
+</style>
+</head>
+<body data-tab="parcours">
+<header class="band"><div class="wrap">
+<h1>Concevoir une installation BT, de la source au récepteur</h1>
+<p class="lede">Chaque onglet simule une étape de la conception. Le schéma ci-dessous situe chaque étape sur l'installation : clique sur une étiquette pour ouvrir la simulation.</p>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap main">
+<section class="sheet" aria-label="Installation type et étapes de conception">
+<div class="cols" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+<div class="fig" id="fig"><svg id="svg" role="img" aria-label="Schéma unifilaire d'une installation avec les étapes de conception"></svg></div>
+<p class="cap">Installation type : poste HTA/BT, tableau général (TGBT), un départ vers un récepteur, et sa mise à la terre.</p>
+</section>
+<section class="res">
+<div class="verdict info"><h2>Le fil rouge</h2><p>On part du besoin, on choisit la protection et le câble, on vérifie qu'ils tiennent dans tous les cas, puis on soigne la continuité de service et la qualité de l'énergie.</p></div>
+<div class="box"><h3>Les étapes, dans l'ordre</h3><ol class="steps" id="steps"></ol></div>
+<div class="box"><h3>Sur un vrai projet</h3><p style="margin:0 0 8px">Importe le plan AutoCAD et le listing Excel du client, place le poste et les tableaux, trace les chemins de câbles : l'onglet calcule la longueur de chaque liaison, calcule le bilan, les protections et les sections, puis génère le dossier unifilaire (PDF, DXF pour Eplan, note de calcul). Un exemple guidé d'usine complète sert d'entraînement. L'onglet « Fiche récepteur » déroule tout le calcul de chaque départ, avec les formules et tes chiffres.</p><p style="margin:0"><a href="#" data-go="etude" id="goEtude"><b>Ouvrir l'étude de projet →</b></a></p></div>
+<div class="box"><h3>AutoCAD pour l’électricien</h3><p style="margin:0 0 8px">Le client t’envoie son plan en DWG ou en PDF ? L’onglet « Tuto AutoCAD » t’apprend, geste par geste, à l’ouvrir, à y poser tes chemins de câbles, tes armoires et ton éclairage, à en sortir les longueurs de câbles et les quantités, puis à diffuser le plan en PDF. Vingt-huit leçons de 5 à 12 minutes, une action à la fois, avec les fichiers d’exercice.</p><p style="margin:0"><a href="#" data-go="autocad" id="goAcad"><b>Ouvrir le tuto AutoCAD →</b></a></p></div>
+<div class="box"><h3>Caneco BT sur ton projet</h3><p style="margin:0 0 8px">Le bureau d’études rend sa note de calcul avec Caneco BT ? L’onglet « Tuto Caneco BT » montre pourquoi s’en servir et comment : saisir l’usine de Mon projet dans Caneco BT 2018, la calculer, lire et corriger les résultats, puis comparer départ par départ avec l’Atelier. Dix-huit leçons courtes, un geste à la fois, avec les fichiers de saisie prêts à coller ; l’Étude de projet fabrique les mêmes fichiers pour ton propre projet.</p><p style="margin:0"><a href="#" data-go="caneco" id="goCan"><b>Ouvrir le tuto Caneco BT →</b></a></p></div>
+<div class="box"><h3>Dans chaque onglet</h3><ul style="margin:0;padding-left:20px;display:grid;gap:6px">
+<li>Un schéma qui réagit à tes réglages.</li>
+<li>Le verdict, les chiffres clés et le calcul détaillé.</li>
+<li>Des cas « À tester » en un clic, et ce qu'il faut retenir.</li>
+<li>Un sélecteur « Mon projet » dans chaque onglet : il reprend les vraies valeurs de ton étude (un tableau ou un départ), tu simules, puis « Appliquer au projet » reporte ton choix.</li>
+<li>« Fiche récepteur » en mode « À toi de calculer » : les résultats sont cachés, tu calcules chaque étape et l'outil corrige.</li>
+<li>« Essais » prépare le procès-verbal de mise en service, « Métré et chiffrage » sort les quantités et le prix, « Poste HTA » remonte jusqu'au réseau du distributeur : cellules, transformateur, local en plan, en coupe et en 3D, ventilation, et consignation pas à pas avec les verrouillages. « Méthodes de calcul » compare, sur un circuit, la méthode des impédances des logiciels aux méthodes de composition et conventionnelle des guides UTE, et recalcule les longueurs maximales protégées. « Validation » confronte le moteur de calcul aux valeurs chiffrées du guide UTE C 15-105.</li>
+<li>L'onglet « Armoires » montre chaque tableau en vrai : implantation porte ouverte, façade, 3D, terres, échauffement et IP, ainsi que le réseau de terre du site.</li>
+<li>Les hypothèses : ce sont des outils pour comprendre. Un dimensionnement réel se vérifie avec la norme en vigueur et un logiciel de calcul.</li>
+</ul></div>
+</section>
+</div></main>
+<section class="band" style="padding-top:0"><div class="wrap"><nav class="nextnav" id="nextnav"></nav></div></section>
+<script src="../shared.js"></script>
+<script>
+{
+const S=[
+['bilan','Bilan de puissance','Combien de kVA faut-il fournir ? Le choix du transfo.'],
+['selectivite','Sélectivité','Quand un défaut survient, qui coupe : le départ ou le général ?'],
+['icc','Court-circuit','Quel courant de court-circuit au tableau ? Le pouvoir de coupure.'],
+['reactif','Énergie réactive','Relever le cos φ avec des condensateurs.'],
+['disjoncteur','Le disjoncteur','Comment il protège : thermique, magnétique, courbes B, C, D.'],
+['cables','Section des câbles','Ib ≤ In ≤ Iz : choisir la section avec les facteurs de correction.'],
+['chute','Chute de tension','Reste-t-il assez de tension au bout du câble, même au démarrage ?'],
+['harmoniques','Harmoniques','Pourquoi le neutre peut chauffer plus que les phases.'],
+['regimes','Régimes de neutre','Protéger les personnes en cas de défaut d\'isolement.']];
+const ORDER=['bilan','disjoncteur','cables','chute','icc','regimes','selectivite','reactif','harmoniques'];
+document.getElementById('steps').innerHTML=ORDER.map(id=>{const q=S.find(x=>x[0]===id);return '<li><b><a href="#" data-go="'+id+'" style="color:inherit">'+q[1]+'</a></b><span>'+q[2]+'</span></li>'}).join('');
+document.getElementById('steps').addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(a){e.preventDefault();BT.go(a.dataset.go)}});
+document.getElementById('goEtude').addEventListener('click',e=>{e.preventDefault();BT.go('etude')});
+document.getElementById('goAcad').addEventListener('click',e=>{e.preventDefault();BT.go('autocad')});
+document.getElementById('goCan').addEventListener('click',e=>{e.preventDefault();BT.go('caneco')});
+const svg=document.getElementById('svg'),fig=document.getElementById('fig');
+const ln=(a,b,c,d,col,w,ex)=>'<line x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+d+'" stroke="'+col+'" stroke-width="'+(w||2)+'"'+(ex||'')+'/>';
+const tt=(x,y,t,a,sty)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+(a||'start')+'" dominant-baseline="middle"'+(sty?' style="'+sty+'"':'')+'>'+t+'</text>';
+function draw(W,H){
+const cx=Math.min(110,W*.24),px=cx+Math.max(70,W*.14),wide=W>=560;
+let s='';
+/* chaîne unifilaire */
+s+=tt(cx,16,'Réseau HTA','middle','font-weight:600');
+s+=ln(cx,26,cx,40,'var(--ink)');
+s+='<circle cx="'+cx+'" cy="54" r="15" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cx="'+cx+'" cy="74" r="15" fill="none" stroke="var(--ink)" stroke-width="2"/>';
+s+=tt(cx-22,64,'Transfo','end');
+s+=ln(cx,89,cx,108,'var(--ink)');
+const brk=(y,lab)=>'<rect x="'+(cx-8)+'" y="'+(y-8)+'" width="16" height="16" fill="var(--sheet)" stroke="var(--ink)" stroke-width="2"/>'+ln(cx-5,y-5,cx+5,y+5,'var(--ink)',1.6)+ln(cx-5,y+5,cx+5,y-5,'var(--ink)',1.6)+tt(cx-16,y,lab,'end');
+s+=brk(116,'QG');
+s+=ln(cx,124,cx,154,'var(--ink)');
+s+=ln(cx-60,156,cx+56,156,'var(--ink)',5)+tt(cx-64,156,'TGBT','end');
+s+=ln(cx+34,158,cx+34,184,'var(--ink)')+ln(cx+24,184,cx+44,184,'var(--ink)',2.4)+ln(cx+24,191,cx+44,191,'var(--ink)',2.4)+ln(cx+34,191,cx+34,200,'var(--ink)');
+s+=ln(cx,158,cx,212,'var(--ink)');
+s+=brk(220,'Q1');
+s+=ln(cx,228,cx,392,'var(--l1)',3)+tt(cx-12,310,'câble','end');
+s+='<rect x="'+(cx-34)+'" y="394" width="68" height="44" rx="4" fill="var(--metal)" stroke="var(--ink)" stroke-width="2"/>'+tt(cx,416,'Récepteur','middle','font-size:12px;stroke:var(--metal)');
+s+=ln(cx+34,430,cx+34,466,'var(--pe)',3)+ln(cx+34,430,cx+34,466,'var(--pey)',3,' stroke-dasharray="6 6"');
+s+=ln(cx+22,468,cx+46,468,'var(--ink)',2)+ln(cx+26,474,cx+42,474,'var(--ink)',2)+ln(cx+30,480,cx+38,480,'var(--ink)',2)+tt(cx+52,474,'terre');
+/* étiquettes cliquables, dans l'ordre vertical des éléments */
+const anchor={bilan:[cx+16,64],selectivite:[cx+10,150],icc:[cx+56,156],reactif:[cx+46,188],disjoncteur:[cx+10,220],cables:[cx+4,290],chute:[cx+4,372],harmoniques:[cx+34,410],regimes:[cx+44,472]};
+const slots=S.length,top=28,gap=(H-top-30)/(slots-1);
+S.forEach((q,i)=>{const y=top+i*gap,a=anchor[q[0]],w=Math.min(W-px-10,wide?440:999),h=40;
+s+='<path d="M'+a[0]+','+a[1]+' L'+(px-8)+','+y+'" fill="none" stroke="var(--mute)" stroke-width="1" stroke-dasharray="3 3"/><circle cx="'+a[0]+'" cy="'+a[1]+'" r="3" fill="var(--fault)"/>';
+s+='<g class="pill" role="button" tabindex="0" data-go="'+q[0]+'" aria-label="Ouvrir '+q[1]+'"><rect x="'+px+'" y="'+(y-h/2)+'" width="'+w+'" height="'+h+'" rx="8"/>'+tt(px+12,wide?y-8:y,q[1],'start','font-weight:600;font-size:14px;stroke:none')+(wide?tt(px+12,y+9,q[2],'start','font-size:12px;fill:var(--mute);stroke:none'):'')+'</g>'});
+svg.innerHTML=s}
+BT.onSize(fig,draw)();
+svg.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)BT.go(g.dataset.go)});
+svg.addEventListener('keydown',e=>{const g=e.target.closest('[data-go]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();BT.go(g.dataset.go)}});
+}
+</script>
+</body>
+</html>

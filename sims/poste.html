@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poste de livraison HTA/BT</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+[hidden]{display:none!important}
+.empty{padding:28px 18px;text-align:center;color:var(--mute)}.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.gob,.gob2{min-height:40px;padding:0 12px;border:1px solid var(--n);border-radius:8px;background:transparent;color:var(--n);font-weight:600;font-size:14px}.gob2{background:var(--n);color:#fff}
+.vtools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid var(--line)}
+.vtools .seg button{min-height:40px;font-size:14px}
+.zm,.t3{display:flex;gap:4px;flex-wrap:wrap}.st3{display:inline-flex;gap:4px;align-items:center;font-size:14px;font-weight:600}.t3 button[aria-pressed=true]{background:#e8590c;border-color:#e8590c;color:#fff}.zm button,.t3 button{min-height:36px;min-width:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);font-weight:600;font-size:14px}
+.draw{overflow:auto;max-height:80vh;padding:8px;background:var(--sheet);touch-action:pan-x pan-y}
+.draw.c{max-height:62vh}.draw svg{display:block;width:calc(100% * var(--z,1));height:auto;margin:0 auto 10px}
+.d3{position:relative;min-height:380px;background:var(--sheet)}.d3 .ld{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}.d3 canvas{cursor:grab}
+.leg{list-style:none;margin:0;padding:8px 12px 12px;display:grid;gap:4px;font-size:14px;border-top:1px solid var(--line)}
+.leg li{display:flex;gap:8px;align-items:baseline}.leg b{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--n);color:#fff;font-size:12px}
+.item{border:1px solid var(--n);border-radius:8px;padding:12px 14px;background:color-mix(in srgb,var(--n) 6%,var(--sheet))}.item h3{margin:0 0 6px;font-size:17px}.item ul{margin:4px 0;padding-left:18px;font-size:14px;display:grid;gap:3px}
+.chk{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}.chk li{display:flex;gap:8px;align-items:flex-start}.chk li::before{content:'✓';font-weight:700;color:var(--ok);flex:none;width:1em}.chk li.warn::before{content:'!';color:var(--warn)}.chk li.err::before{content:'✕';color:var(--fault)}.chk li.info::before{content:'i';color:var(--n)}
+.tables{display:grid;gap:22px}.tables h3{margin:0 0 6px}.tw2{overflow-x:auto}
+/* consignation */
+.cons{display:grid;gap:12px;padding:10px 12px 14px;border-top:1px solid var(--line)}
+.agrp{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel)}.agrp h4{margin:0 0 6px;font-size:14px;color:var(--mute);font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:6px}.acts button{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);font-size:14px;font-weight:600;text-align:left}
+.acts button.nx{border-color:var(--n);box-shadow:0 0 0 2px color-mix(in srgb,var(--n) 35%,transparent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{font-size:13px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--sheet)}.chips span.on{border-color:var(--fault);color:var(--fault)}.chips span.ea{border-color:var(--ok);color:var(--ok)}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px;max-height:260px;overflow:auto}.log li{padding:8px 10px;border-radius:8px;border-left:4px solid var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--sheet))}
+.log li.no{border-left-color:var(--fault);background:color-mix(in srgb,var(--fault) 8%,var(--sheet))}.log li.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--sheet))}
+.steps{margin:0;padding-left:22px;display:grid;gap:4px;font-size:14px}.steps li.d{color:var(--mute);text-decoration:line-through}.steps li.n{font-weight:700}
+.crow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.tg{display:flex;gap:8px;align-items:center;font-size:14px}.tg input{width:20px;height:20px}
+/* dessins (même moteur que l'onglet Armoires) */
+.arm{display:block}.arm text{font-family:Barlow,system-ui,sans-serif;font-weight:500;fill:var(--ink);stroke:none}
+.arm line{stroke:var(--ink)}
+.arm .k-tb{font-weight:700}.arm .k-ts{fill:var(--mute)}.arm .k-te{fill:var(--fault);font-weight:600}.arm .k-tg{fill:light-dark(#1e6b2e,#5fd47e);font-weight:600}.arm .k-dimt{fill:var(--mute)}.arm .k-tc{fill:var(--n);font-weight:700}.arm .k-tmk{fill:#fff;font-weight:700}
+.arm .k-ln{stroke:var(--ink);fill:none}.arm .k-busH{stroke:#b03a2e}.arm .k-busB{stroke:var(--ink)}.arm .k-cabH{stroke:#8b1e1e}.arm .k-cabB{stroke:light-dark(#222,#ccc)}
+.arm .k-live,.arm .k-liveB,.arm .k-liveC{stroke:#e0352b}.arm .k-dead{stroke:var(--mute);stroke-dasharray:6 4}.arm .k-earthd{stroke:#2e9e44}
+.arm .k-gy{stroke:#2e9e44;stroke-dasharray:9 7;fill:none}.arm .k-gyb{stroke:#f2c500;fill:none}.arm .k-gyz{stroke:#2e9e44;stroke-width:40;fill:none;stroke-dasharray:160 90}
+.arm .k-dim{stroke:var(--mute)}.arm .k-grille{stroke:#555;stroke-dasharray:60 40}.arm .k-swing{stroke:var(--mute);stroke-dasharray:40 30}.arm .k-air{stroke:#2f6fd0;stroke-dasharray:80 60}.arm .k-airh{fill:#2f6fd0}
+.arm .k-cellf{fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:5 4}.arm .k-box{fill:var(--sheet);stroke:var(--ink);stroke-width:1.4}.arm .k-lock{fill:#f2c500;stroke:#111;stroke-width:1}.arm .k-fz{fill:#e9e2cf;stroke:#4a5058;stroke-width:1}
+.arm .k-ctc{fill:none;stroke:var(--ink);stroke-width:1.6}.arm .k-trc{fill:none;stroke:var(--ink);stroke-width:2.5}.arm .k-trclive{fill:none;stroke:#e0352b;stroke-width:2.5}.arm .k-trcdead{fill:none;stroke:var(--mute);stroke-width:2.5}.arm .k-trcearthd{fill:none;stroke:#2e9e44;stroke-width:2.5}
+.arm .k-lampOn{fill:#f5d061;stroke:#4a5058}.arm .k-lampOff{fill:light-dark(#d4d7db,#3a4048);stroke:#4a5058}
+.arm .k-wall{fill:light-dark(#a9afb6,#5a6069);stroke:light-dark(#6c737c,#2b2f35);stroke-width:8}.arm .k-floor{fill:light-dark(#f4f2ed,#262a2f)}.arm .k-soil{fill:light-dark(#b9a183,#5a4a37)}
+.arm .k-tzone{fill:color-mix(in srgb,var(--fault) 5%,transparent);stroke:var(--fault);stroke-width:14;stroke-dasharray:60 40}.arm .k-gate{fill:#f2c500;stroke:#8a6b10;stroke-width:8}
+.arm .k-bac{fill:light-dark(#8d939a,#3a3f45);stroke:#2b2f35;stroke-width:10;fill-opacity:.55}.arm .k-trtop,.arm .k-trel{fill:#7d8a80;stroke:#2b2f35;stroke-width:10}.arm .k-fin{fill:#6e7a71;stroke:#2b2f35;stroke-width:4}.arm .k-bush{fill:#f2f0ea;stroke:#4a5058;stroke-width:8}.arm .k-dgpt{fill:#2b2f35}.arm .k-trdry{fill:none;stroke:#2b2f35;stroke-width:12}.arm .k-coil{fill:#c27d3a;stroke:#7a4a1c;stroke-width:6}
+.arm .k-cellp{fill:#e6e8ea;stroke:#4a5058;stroke-width:10}.arm .k-btp{fill:#d7d9db;stroke:#4a5058;stroke-width:10}.arm .k-trench{fill:url(#hat);stroke:var(--mute);stroke-width:10;stroke-dasharray:50 30}.arm .hatl{stroke:var(--mute);stroke-width:1.5}
+.arm .k-corr{fill:color-mix(in srgb,var(--n) 9%,transparent);stroke:var(--n);stroke-width:10;stroke-dasharray:60 40}.arm .k-door{fill:light-dark(#cfd5db,#4a5058);stroke:var(--ink);stroke-width:8}.arm .k-door2{fill:#c9a86a;stroke:#6b5a3a;stroke-width:8}
+.arm .k-vent{fill:#3d434a;stroke:#596069;stroke-width:6}.arm .k-ventc{fill:none;stroke:#3d434a;stroke-width:14;stroke-dasharray:50 35}.arm .k-pebar{fill:url(#gyp);stroke:#1e6b2e;stroke-width:6}.arm .k-safe{fill:#f2c500;fill-opacity:.45;stroke:#8a6b10;stroke-width:8}
+.arm .k-mk{fill:var(--n);stroke:#fff;stroke-width:12}.arm .k-pat{fill:none}
+.arm .k-tx{fill:#14171c}
+.arm .hit{fill:transparent;cursor:pointer}.arm .hit:hover{fill:color-mix(in srgb,var(--n) 14%,transparent)}.arm .hit.on{fill:color-mix(in srgb,var(--n) 22%,transparent);stroke:var(--n);stroke-width:3}
+.pl .hit.on{stroke-width:30}
+/* cours câblage HTA */
+.pc{background:#fff;border-radius:6px}.pc text{font-family:Barlow,system-ui,Arial,sans-serif}.pc .pc-dim{opacity:.22}.pc .pc-on{filter:url(#pcglow)}
+.pc .pc-flow{stroke-dasharray:14 16;animation:pcf 0.9s linear infinite}@keyframes pcf{to{stroke-dashoffset:-30}}@media (prefers-reduced-motion:reduce){.pc .pc-flow{animation:none}}
+.draw.cabv{max-height:none}.cwhere{margin:0 0 4px;font-size:13px;color:var(--mute);font-weight:600}
+.cdet{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:12px}@media (max-width:760px){.cdet{grid-template-columns:1fr}}
+.cleg h3{margin:0 0 4px;font-size:17px}.cleg .sub{margin:0 0 8px;color:var(--mute);font-size:14px}.cleg ol{counter-reset:k;list-style:none;padding:0;margin:8px 0;display:grid;gap:7px;font-size:14px}
+.cleg li{counter-increment:k;display:flex;gap:8px;align-items:flex-start}.cleg li::before{content:counter(k);flex:none;width:22px;height:22px;border-radius:50%;background:#e8590c;color:#fff;font-weight:700;font-size:12px;display:grid;place-items:center;margin-top:1px}
+.cabnav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
+.cabnav .arr{min-height:40px;min-width:44px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);font-size:18px;font-weight:700}
+.cchips{display:flex;flex-wrap:wrap;gap:4px}.cchips button{min-height:36px;min-width:36px;padding:0 6px;border:1px solid var(--line);border-radius:999px;background:var(--sheet);font-weight:700;font-size:14px}
+.cchips button[aria-pressed=true]{background:#e8590c;border-color:#e8590c;color:#fff}
+.cstep h3{margin:0 0 4px;font-size:18px}.cstep .sub{margin:0 0 10px;color:var(--mute);font-size:14px}.cstep h4{margin:12px 0 4px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--n)}
+.cstep ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px}.cstep .e li::marker{content:'✕  ';color:var(--fault)}.cstep .v li::marker{content:'✓  ';color:var(--ok)}
+.cstep .proj{margin-top:12px;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,#e8590c 9%,var(--sheet));border-left:4px solid #e8590c;font-size:14px}
+.clist{list-style:none;margin:0;padding:0;display:grid;gap:6px}.clist button{width:100%;min-height:44px;text-align:left;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);font-size:14px;display:flex;gap:10px;align-items:center}
+.clist b{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#e8590c;color:#fff;font-size:13px}
+/* s'entraîner */
+.pcat{display:grid;gap:12px}.pcat-head h3{margin:2px 0}.pcat-fam{display:flex;flex-wrap:wrap;gap:6px}.pcat-fam button{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;background:var(--sheet);font-size:14px;font-weight:600}.pcat-fam button[aria-pressed=true]{background:var(--ink,#1d2024);color:var(--sheet);border-color:var(--ink,#1d2024)}
+.pcat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.pcat-card{display:grid;gap:3px;align-content:start;text-align:left;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);min-height:44px}.pcat-card.in{border-color:#e8590c;box-shadow:inset 0 0 0 1px #e8590c}.pcat-card b{font-size:18px}.pcat-card span{font-size:13px}.pcat-card em{font-size:12px;font-style:normal;font-weight:700;color:#c2410c}.pcat-card i{font-size:12px;font-style:normal;color:var(--mute)}
+.pcat-sym{display:block;background:#fff;border-radius:6px;padding:2px}.pcat-sym svg,.draw .pcat-sym svg{width:100%!important;max-height:130px;margin:0}
+.pcat-det{border:2px solid #e8590c;border-radius:12px;padding:12px;display:grid;gap:12px;background:var(--sheet);scroll-margin-top:8px}.pcat-dh{display:flex;gap:12px;align-items:flex-start}.pcat-dh>div{flex:1;display:grid;gap:4px}.pcat-dh h3{margin:0;font-size:19px}.pcat-ty{font-size:28px;line-height:1;padding:8px 10px;border-radius:8px;background:#e8590c;color:#fff}.pcat-tag{font-size:13px;color:var(--mute)}.pcat-in{font-size:13px;font-weight:700;color:var(--mute)}.pcat-in.yes{color:#c2410c}
+.pcat-views{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.pcat-views figure{margin:0;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff;display:grid;gap:6px;align-content:start}.pcat-views figcaption{font-size:13px;font-weight:700;color:#4a5058;display:flex;justify-content:space-between;align-items:center;gap:6px}.pcat-views svg,.draw .pcat-views svg{width:100%!important;max-height:360px;margin:0 auto}.pcat-3d #cat3{min-height:260px;position:relative}.pcat-3d .ghost{min-height:32px;font-size:13px}
+.pcat-txt{font-size:15px;line-height:1.5}.pcat-txt h4{margin:10px 0 4px;font-size:15px}.pcat-txt ul{margin:0;padding-left:20px;display:grid;gap:3px}.pcat-txt p{margin:0}
+.pcat-mine{margin:0;padding-left:20px;display:grid;gap:4px}.pcat-mine button{text-align:left;min-height:36px;font-size:14px}.pq-celw{display:grid;grid-template-columns:minmax(140px,210px) 1fr;gap:12px;align-items:start}@media(max-width:560px){.pq-celw{grid-template-columns:1fr}.pq-celw .pq-cel{max-width:170px;margin:0 auto}}.pq-cel{background:#fff;border-radius:10px;border:1px solid var(--line);padding:6px}.pq-cel svg{width:100%!important;height:auto}.pq-use{margin:0;padding:10px 12px;border-radius:8px;background:var(--panel);font-size:15px}
+.pq{display:grid;gap:10px;padding:4px}.pq h3{margin:4px 0}.pq-menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.pq-menu button{display:grid;gap:4px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);min-height:96px}.pq-menu b{font-size:17px}.pq-menu span{font-size:14px;color:var(--mute)}.pq-menu em{font-size:13px;color:var(--ok);font-style:normal;font-weight:600}
+.pq-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;color:var(--mute)}.pq-q{margin:0;font-size:16px}
+.pq-svg svg{width:100%!important;height:auto;display:block}.pq-hit{fill:transparent;cursor:pointer}.pq-hit:hover{fill:rgba(31,99,209,.14);stroke:#1f63d1;stroke-width:2}.pq-hit.pq-ok{fill:rgba(21,122,69,.2);stroke:#157a45;stroke-width:4}
+.pq-err .pq-z{cursor:pointer}.pq-err .pq-z:hover{fill:rgba(31,99,209,.10)}.pq-err .pq-z.pq-bad{stroke:#c62828;stroke-width:5;fill:rgba(198,40,40,.10)}
+.pq-fb{padding:10px 12px;border-radius:8px;font-size:14px;border-left:4px solid var(--ok);background:color-mix(in srgb,var(--ok) 9%,var(--sheet))}.pq-fb.no{border-left-color:var(--fault);background:color-mix(in srgb,var(--fault) 8%,var(--sheet))}
+.pq-row{display:flex;flex-wrap:wrap;gap:8px}.pq-opts{display:flex;flex-wrap:wrap;gap:8px}.pq-opts.col{flex-direction:column}.pq-opts button{min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);font-size:14px;text-align:left}
+.pq-opts button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--sheet))}.pq-opts button.no{border-color:var(--fault);background:color-mix(in srgb,var(--fault) 10%,var(--sheet))}
+.pq-done{margin:0;padding-left:22px;display:grid;gap:4px;font-size:14px;color:var(--ok);font-weight:600}.pq-tabs{display:flex;gap:6px}.pq-tabs button{min-height:36px;min-width:40px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);font-weight:700}.pq-tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pq-end{padding:14px;border-radius:10px;background:var(--panel);display:grid;gap:10px;font-size:16px}.pq-end b{font-size:22px}
+</style>
+</head>
+<body data-tab="poste">
+<header class="band"><div class="wrap">
+<h1>Poste de livraison HTA/BT</h1>
+<p class="lede">Le poste qui reçoit la haute tension du distributeur, la protège et la transforme pour ton TGBT : les cellules HTA, le transformateur, le local à l'échelle (en plan, en coupe et en 3D), la ventilation, les terres, la consignation pas à pas avec ses verrouillages, le câblage de l'arrivée HTA au secondaire du transformateur en 12 étapes illustrées, et des exercices pour t'entraîner. Tout part du transformateur de ton projet (NF C 13-100).</p>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap main">
+<section class="sheet" aria-label="Le poste">
+<div class="vtools"><div class="seg" id="views" role="group" aria-label="Vue"><button data-v="uni">Unifilaire</button><button data-v="plan">Implantation</button><button data-v="3d">3D</button><button data-v="cons">Consignation</button><button data-v="cab">Câblage HTA</button><button data-v="cat">Cellules</button><button data-v="quiz">S’entraîner</button></div>
+<div class="t3" id="t3" hidden><button data-d="iso">Vue 3/4</button><button data-d="front">De face</button><button data-d="top">Dessus</button><button data-d="open" aria-pressed="false">Cellules ouvertes</button><button data-d="flow" aria-pressed="false">Courant</button><span class="st3"><button data-d="sp" aria-label="Étape précédente">◀</button><span id="st3l">Parcours</span><button data-d="sn" aria-label="Étape suivante">▶</button></span></div>
+<div class="zm" id="zm"><button data-z="-1" aria-label="Réduire">−</button><button data-z="0" aria-label="Ajuster">⤢</button><button data-z="1" aria-label="Agrandir">+</button></div></div>
+<div class="cabnav" id="cabnav" hidden></div>
+<div class="draw" id="draw"></div>
+<ol class="leg" id="leg" hidden></ol>
+<div class="cons" id="cons" hidden></div>
+<p class="cap" id="cap"></p>
+</section>
+<section class="res" id="side"></section>
+</div></main>
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="tools"><h2 style="margin:0">Paramètres du poste</h2><button class="ghost" id="reset">Revenir aux valeurs par défaut</button></div>
+<div class="ctrls" id="ctrls"></div>
+<p class="note">Ces choix sont enregistrés dans ton projet et repris dans le dossier (folios du poste).</p>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap"><div class="box"><h3>Le calcul</h3><div class="calc" id="calc"></div></div></div></section>
+<section class="band" style="padding-top:0"><div class="wrap tables" id="tables"></div></section>
+<section class="band" style="padding-top:0"><div class="wrap learn">
+<div><h2>Ce qu'il faut retenir</h2><ul>
+<li>Les cellules d'arrivée (IM) raccordent le poste à la boucle du distributeur : en coupure d'artère, deux cellules permettent d'isoler un tronçon de câble sans couper les autres postes. Elles sont manœuvrées par le distributeur seul.</li>
+<li>Comptage BT pour un seul transformateur dont le courant secondaire reste ≤ 2 000 A ; au-delà, comptage HTA (cellule TC/TT) et protection générale par disjoncteur HTA avec relais.</li>
+<li>Protection du transformateur : combiné interrupteur-fusibles (QM) tant que le courant de base reste ≤ 45 A, sinon disjoncteur (DM1). La fusion d'un fusible ouvre les trois phases par percuteur.</li>
+<li>Chaque cellule a un sectionneur de terre et des voyants de présence de tension (VPIS). Un verrouillage mécanique interdit de fermer la terre si l'interrupteur est fermé, et inversement.</li>
+<li>Le transformateur à huile repose sur un bac de rétention ; il est surveillé par un DGPT2 (gaz, pression, température). Son accès est grillagé et verrouillé par une clé que seul le sectionneur de terre fermé libère.</li>
+<li>Les pertes du transformateur chauffent le local : on fait entrer l'air frais en bas et sortir l'air chaud en haut, le plus haut possible au-dessus du transformateur (effet cheminée).</li>
+<li>Le couloir de manœuvre, devant les cellules, reste libre ; le poste contient les équipements de sécurité (tapis isolant, gants, perche, VAT) et le schéma affiché.</li>
+</ul></div>
+<div><h2>Les lettres des schémas de poste</h2><ul>
+<li>1re lettre : le neutre BT (T relié à la terre, I isolé ou impédant).</li>
+<li>2e lettre : les masses BT (N reliées au neutre, T à une prise de terre séparée).</li>
+<li>3e lettre : les masses du poste (R reliées à la même prise de terre que le neutre et les masses BT, N reliées au neutre seulement, S séparées).</li>
+<li>Exemple : TNR, le cas d'un site industriel en TN-S dont toutes les terres sont interconnectées.</li>
+</ul>
+<h2>La consignation en cinq gestes</h2><ul>
+<li>Séparer (ouvrir l'appareil), condamner (cadenas, pancarte), identifier, vérifier l'absence de tension, mettre à la terre et en court-circuit. Puis délimiter la zone et remettre l'attestation.</li>
+<li>Sur un transformateur, on encadre : terre côté HTA (sectionneur de terre) et terre côté BT (MALT-CC), car un retour de tension par la BT reste possible (groupe, onduleur, autre source).</li>
+</ul></div></div>
+<div class="wrap"><details><summary>Hypothèses et références</summary><ul>
+<li>Règles de la NF C 13-100 (postes de livraison alimentés par un réseau public HTA, jusqu'à 33 kV) résumées : comptage BT pour un seul transformateur de courant secondaire ≤ 2 000 A ; protection par fusibles pour un courant de base ≤ 45 A et un seul transformateur, sinon disjoncteur avec relais. À vérifier sur l'édition en vigueur et avec le distributeur.</li>
+<li>Dimensions des cellules : modules compacts usuels de 375 mm (IM, QM) et 750 mm (DM1, comptage), profondeur 940 mm, hauteur 1 600 mm. Transformateurs : ordres de grandeur de catalogue (huile ou sec, cuivre, 20 kV). À remplacer par les références retenues.</li>
+<li>Préfabriqués : longueurs de 4 à 10 m, largeurs de 2,4 ou 3 m (ordre de grandeur des gammes du marché). Local maçonné : dimensions minimales déduites de l'implantation, hauteur 3 m.</li>
+<li>Ventilation naturelle : S = 0,18 × P / √H (m²) pour l'entrée d'air basse et S' = 1,1 × S pour la sortie haute, avec P les pertes à évacuer en kW (pertes à vide et en charge du transformateur à sa puissance nominale, plus 0,3 kW d'appareillage) et H la hauteur entre le milieu du transformateur et le milieu de la sortie d'air. Sections nettes d'air (grilles déduites).</li>
+<li>Fusibles HTA : le calibre doit laisser passer la surcharge (≥ 1,4 × In HTA), supporter le courant d'enclenchement (environ 12 × In pendant 0,1 s sans fondre) et couper un court-circuit aux bornes BT. En pratique de l'ordre de 2 à 2,5 × In HTA ; le calibre exact se lit dans le tableau de choix du constructeur (puissance, tension, technologie).</li>
+<li>Courant de défaut HTA à la terre Ih : donné par le distributeur selon la mise à la terre de son neutre.</li>
+<li>Consignation : démarche de la NF C 18-510, simplifiée. Les opérations sur les cellules d'arrivée relèvent du distributeur ; l'utilisateur consigne son transformateur.</li>
+</ul></details><nav class="nextnav" id="nextnav"></nav></div>
+</section>
+<script src="../shared.js"></script>
+<script src="armoire.js"></script>
+<script src="poste.js"></script>
+<script src="poste3d.js"></script>
+<script src="postecab.js"></script>
+<script src="postecat.js"></script>
+<script src="postequiz.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),esc=BT.esc,nf=BT.nf,fI=BT.fI;
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let snap=null,M=null,view=LS.get('atelierbt-pv-poste')||'uni',sel='',zoom=1,v3=null,v3key='',guide=LS.get('atelierbt-pg-poste')!=='0';
+let cs=PST.cState();
+let cst=Math.max(0,Math.min(12,+(LS.get('atelierbt-pc-step')||0)||0)),flow=LS.get('atelierbt-pc-flow')!=='0',qz=null,qzKey='',v3step=0,v3open=false,v3flow=false,catTy=LS.get('atelierbt-pcat')||'',catF='all',catOpen=true,catV=null,catKey='';
+const loc=BT.state('poste',PST.DEF);
+const inFrame=window.parent!==window,post=m=>{if(inFrame)window.parent.postMessage(m,'*')};
+const setOf=()=>Object.assign({},PST.DEF,loc,(snap&&snap.encl&&snap.encl.__poste)||{});
+const LAB={type:'type de poste',alim:'alimentation',U:'tension HTA',tech:'transformateur',Ih:'courant de défaut HTA',ntr:'nombre de transformateurs',neutre:'neutre HTA'};
+const VAL={pref:'préfabriqué extérieur',maconne:'local maçonné dans le bâtiment',artere:'coupure d\'artère',derivation:'simple dérivation',double:'double dérivation',huile:'à huile',sec:'sec',imp:'impédant',comp:'compensé'};
+
+function empty(){return !snap||snap.empty||!snap.calc||!snap.calc.tr}
+function render(){bar();if(empty()){drop3();$('draw').innerHTML='<div class="empty"><b>Pas de projet calculé</b>Le poste se dimensionne sur le transformateur de ton étude.<div style="margin-top:12px"><button class="gob2" data-x="demo">Charger l\'exemple d\'usine</button></div></div>';['side','calc','tables'].forEach(i=>$(i).innerHTML='');$('leg').hidden=true;$('cons').hidden=true;$('cap').textContent='';ctrls();return}
+M=PST.build(snap,setOf());if(!M){$('draw').innerHTML='<div class="empty"><b>Calcul impossible</b></div>';return}
+drawView();side();calc();tables();ctrls()}
+function bar(){document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===view)));$('t3').hidden=view!=='3d';$('zm').hidden=view==='3d'||view==='cons'||view==='quiz'||view==='cat';$('cabnav').hidden=view!=='cab'}
+function drop3(){if(v3){try{v3.dispose()}catch(e){}v3=null;v3key=''}dropCat();$('draw').classList.remove('d3')}
+function dropCat(){if(catV){try{catV.dispose()}catch(e){}catV=null}catKey=''}
+function drawView(){const D=$('draw');$('leg').hidden=view!=='plan';$('cons').hidden=view!=='cons';if(view!=='quiz'&&qz){qz.dispose();qz=null;qzKey=''}
+if(view==='3d'){const key=JSON.stringify([M.room,M.cells.map(c=>c.id),M.trs,M.bt.W,M.S.type]);if(v3&&v3key===key)return;drop3();D.classList.add('d3');D.style.removeProperty('--z');D.innerHTML='<div class="ld">Chargement de la 3D…</div>';v3key=key;
+PST3D.mount(D,M,{onPick:k=>{sel=k||'';side()},step:v3step,open:v3open,flow:v3flow}).then(v=>{if(v3key!==key){v.dispose();return}v3=v;const l=D.querySelector('.ld');if(l)l.remove()}).catch(e=>{D.innerHTML='<div class="empty"><b>3D indisponible</b>'+esc(e.message||String(e))+'</div>'});
+t3UI();$('cap').textContent='Tourne autour du poste avec un doigt, zoome en pinçant. Le mur avant est coupé à 50 cm ; le caniveau est ouvert (plaques transparentes). « Cellules ouvertes » montre l’intérieur, « Courant » anime le chemin de l’énergie, ◀ ▶ suit les 12 étapes du câblage.';return}
+drop3();D.style.setProperty('--z',zoom);D.classList.toggle('c',view==='cons');D.classList.remove('cabv');
+if(view==='cab'){D.classList.add('cabv');let h='';if(cst){const P=PCAB.DETP[cst-1](M);h='<p class="cwhere">Où c’est dans le poste</p>'+PCAB.over(M,cst,{flow,crop:true})+'<div class="cdet"><div class="cdraw">'+P.svg+'</div><div class="cleg"><h3>'+esc(P.title)+'</h3><p class="sub">'+esc(P.sub)+'</p><ol>'+P.items.map(t=>'<li><span>'+esc(t)+'</span></li>').join('')+'</ol>'+(P.foot?'<p class="note">'+esc(P.foot)+'</p>':'')+'</div></div>'}else h=PCAB.over(M,0,{flow});D.innerHTML=h;D.querySelectorAll('.cdraw svg').forEach(sv=>{const g=sv.querySelector('.pc-body');if(!g)return;try{const b=g.getBBox();if(b.width>50)sv.setAttribute('viewBox',[b.x-14,b.y-14,b.width+28,b.height+28].map(Math.round).join(' '))}catch(e){}});cabNav();$('cap').textContent=cst?'Étape '+cst+' sur 12 : en orange, ce dont parle l’étape ; le dessin de détail est sous la coupe. Les numéros et les flèches changent d’étape.':'Le poste en coupe de principe, de l’arrivée HTA au départ vers le TGBT. Choisis une étape (1 à 12) pour suivre le câblage pas à pas.';return}
+if(view==='cat'){D.style.removeProperty('--z');D.classList.add('cabv');if(!PCAT.CAT[catTy])catTy='';D.innerHTML=PCAT.view(M,catTy,catF,{open:catOpen});const el3=D.querySelector('#cat3');if(el3&&window.PST3D){const k=catTy+'|'+Date.now();catKey=k;PST3D.mountCell(el3,catTy,{open:catOpen}).then(v=>{if(catKey!==k||!el3.isConnected){v.dispose();return}catV=v;const l=el3.querySelector('.ld');if(l)l.remove()}).catch(e=>{el3.innerHTML='<p class="note">3D indisponible : '+esc(e.message||String(e))+'</p>'})}$('cap').textContent='Le catalogue : chaque cellule en symbole, en vue intérieure et en 3D, avec quand l’utiliser. Les cartes en couleur sont dans ton poste.';return}
+if(view==='quiz'){D.style.removeProperty('--z');const key=JSON.stringify([M.cells.map(c=>c.id),M.Sn,M.cBT,M.ptQM,M.nT]);if(!qz||qzKey!==key){if(qz)qz.dispose();D.innerHTML='';qz=PQUIZ.mount(D,M,{onScore:()=>side()});qzKey=key}$('cap').textContent='Tes meilleurs scores sont gardés sur cet appareil.';return}
+if(view==='uni'){D.innerHTML=ARM.svg(PST.drawUni(M,{}),sel,'arm');$('cap').textContent='Schéma unifilaire du poste : touche une cellule, le transformateur ou Q0.'}
+else if(view==='plan'){D.innerHTML=ARM.svg(PST.drawPlan(M),sel,'arm pl')+ARM.svg(PST.drawCoupe(M),'','arm pl');$('leg').innerHTML=PST.LEG.filter(l=>l[0]!==2||M.tr.oil).map(l=>'<li><b>'+l[0]+'</b><span>'+esc(l[1])+'</span></li>').join('');
+$('cap').textContent=(M.S.type==='pref'?'Poste préfabriqué '+nf(M.room.ext.L/1000,0)+' × '+nf(M.room.ext.W/1000,1)+' m (dimensions extérieures), intérieur ':'Local maçonné, intérieur ')+nf(M.room.L/1000,2)+' × '+nf(M.room.W/1000,2)+' m, hauteur '+nf(M.room.H/1000,2)+' m. À l\'échelle, cotes en mètres.'}
+else{D.innerHTML=ARM.svg(PST.drawUni(M,Object.assign({live:true},cs)),'','arm');consUI();$('cap').textContent='Rouge : sous tension. Vert : à la terre. Pointillé : hors tension. Les verrouillages réagissent comme sur un vrai poste.'}}
+
+/* ---------- consignation ---------- */
+const GR=[['Préparer',[['id','Identifier l\'ouvrage']]],['Disjoncteur BT général Q0',[['q0o','Ouvrir Q0'],['q0l','Condamner Q0'],['q0lo','Retirer la condamnation'],['q0c','Fermer Q0']]],
+['Cellule de protection du transformateur',[['swo','Ouvrir l\'appareil HTA'],['swl','Condamner l\'appareil HTA'],['swlo','Retirer la condamnation'],['swc','Fermer l\'appareil HTA'],['vath','VAT côté HTA'],['stc','Fermer le sectionneur de terre'],['sto','Ouvrir le sectionneur de terre']]],
+['Transformateur',[['vatb','VAT côté BT'],['maltb','Poser la MALT-CC BT'],['maltbo','Retirer la MALT-CC BT'],['door','Ouvrir l\'accès'],['doorc','Refermer l\'accès']]],
+['Cellules d\'arrivée',[['im','Ouvrir l\'arrivée']]]];
+function phase(){return cs.door==='open'||cs.done.door?'decons':'cons'}
+function nextStep(){const L=phase()==='cons'?PST.CSTEPS:PST.DSTEPS;const n=L.find(s=>!cs.done[s[0]]);return n?n[0]:null}
+function consUI(){const nx=guide?nextStep():null,ph=phase(),fin=!!cs.done.q0c&&cs.Q0==='F'&&cs.PT==='F';
+const chip=(t,c)=>'<span class="'+(c||'')+'">'+t+'</span>';
+const chips=chip('Q0 '+(cs.Q0==='F'?'fermé':'ouvert')+(cs.lockBT?', condamné':''),cs.Q0==='F'?'on':'')+chip('HTA '+(cs.PT==='F'?'fermé':'ouvert')+(cs.lockHT?', condamné':''),cs.PT==='F'?'on':'')+chip('Terre HTA '+(cs.PTst==='F'?'fermée':'ouverte'),cs.PTst==='F'?'ea':'')+chip('MALT BT '+(cs.maltb?'posée':'non'),cs.maltb?'ea':'')+chip('Accès '+(cs.door==='open'?'ouvert':'fermé'));
+const L=ph==='cons'?PST.CSTEPS:PST.DSTEPS;
+let h='<div class="crow"><h3 style="margin:0">'+(ph==='cons'?'Consigner le transformateur':'Déconsigner après les travaux')+'</h3><label class="tg"><input type="checkbox" id="guide"'+(guide?' checked':'')+'> Montrer l\'étape suivante</label></div>';
+h+='<div class="chips" aria-label="État">'+chips+'</div>'+(M.nT===2?'<p class="note" style="margin:0 0 8px">Deux transformateurs : tu consignes T1 (cellule PT, Q01) ; T2 reste en service.</p>':'');
+h+=GR.map(g=>'<div class="agrp"><h4>'+esc(g[0])+'</h4><div class="acts">'+g[1].map(a=>'<button data-a="'+a[0]+'"'+(a[0]===nx?' class="nx"':'')+'>'+esc(a[1])+'</button>').join('')+'</div></div>').join('');
+h+='<div class="crow"><span style="font-size:14px;color:var(--mute)">'+(fin?'Déconsignation terminée, '+cs.err+' erreur'+(cs.err>1?'s':'')+'.':cs.err+' manœuvre'+(cs.err>1?'s':'')+' refusée'+(cs.err>1?'s':''))+'</span><button class="ghost" data-a="reset">Recommencer</button></div>';
+$('cons').innerHTML=h}
+function consSide(){const ph=phase(),L=ph==='cons'?PST.CSTEPS:PST.DSTEPS,nx=nextStep();
+return '<div class="box"><h3>'+(ph==='cons'?'Étapes de la consignation':'Étapes de la déconsignation')+'</h3><ol class="steps">'+L.map(s=>'<li class="'+(cs.done[s[0]]?'d':s[0]===nx&&guide?'n':'')+'">'+esc(s[1])+'</li>').join('')+'</ol></div>'+
+'<div class="box"><h3>Journal</h3>'+(cs.log.length?'<ul class="log">'+cs.log.slice(0,12).map(l=>'<li class="'+(l.ok===true?'':l.ok==='warn'?'warn':'no')+'">'+esc(l.m)+'</li>').join('')+'</ul>':'<p class="note" style="margin:0">Choisis une manœuvre. Les manœuvres interdites sont refusées avec la raison, comme le ferait le verrouillage ou ton chargé de consignation.</p>')+'</div>'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!$('cons').contains(b))return;const a=b.dataset.a;if(a==='reset')cs=PST.cState();else PST.cAct(cs,a);drawView();side()});
+document.addEventListener('change',e=>{if(e.target.id==='guide'){guide=e.target.checked;LS.set('atelierbt-pg-poste',guide?'1':'0');consUI();side()}});
+
+/* ---------- cours câblage HTA ---------- */
+function cabNav(){$('cabnav').innerHTML='<button class="arr" data-cs="prev" aria-label="Étape précédente"'+(cst<=0?' disabled':'')+'>◀</button><div class="cchips" role="group" aria-label="Étapes"><button data-cs="0" aria-pressed="'+(cst===0)+'" title="Vue d’ensemble">⌂</button>'+PCAB.STEPS.map((x,i)=>'<button data-cs="'+(i+1)+'" aria-pressed="'+(cst===i+1)+'" title="'+esc(x.t)+'">'+(i+1)+'</button>').join('')+'</div><button class="arr" data-cs="next" aria-label="Étape suivante"'+(cst>=12?' disabled':'')+'>▶</button><label class="tg"><input type="checkbox" id="flow"'+(flow?' checked':'')+'> Montrer le courant</label><button class="gob" data-cs="3d">Voir en 3D</button>'}
+function cabSide(n,in3){if(n==null)n=cst;const S=PCAB.STEPS,nv=in3?'data-s3':'data-cs',ul=(a,c)=>'<ul'+(c?' class="'+c+'"':'')+'>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+if(!n)return '<div class="box cstep"><h3>Câbler la HTA, de l’arrivée au secondaire</h3><p class="sub">Douze étapes, chacune avec un dessin de détail, ce que tu vois, les gestes, les contrôles et les erreurs à éviter, appliqués à ton poste.</p><ol class="clist">'+S.map((x,i)=>'<li><button data-cs="'+(i+1)+'"><b>'+(i+1)+'</b>'+esc(x.t)+'</button></li>').join('')+'</ol><p class="note" style="margin:10px 0 0">Ensuite, vérifie ce que tu as retenu dans « S’entraîner ».</p></div>';
+const x=S[n-1],pj=x.proj(M);
+return '<div class="box cstep"><h3>Étape '+n+' — '+esc(x.t)+'</h3><p class="sub">'+esc(x.s)+'</p><h4>Ce que tu vois</h4>'+ul(x.voir)+'<h4>Les gestes</h4>'+ul(x.gestes)+'<h4>À vérifier</h4>'+ul(x.verif,'v')+'<h4>Erreurs fréquentes</h4>'+ul(x.err,'e')+(pj.length?'<div class="proj"><b>Ton poste : </b>'+esc(pj.join(' '))+'</div>':'')+
+'<div class="pq-row" style="margin-top:12px">'+(n>1?'<button class="gob" '+nv+'="prev">◀ Étape '+(n-1)+'</button>':'')+(n<12?'<button class="gob2" '+nv+'="next">Étape '+(n+1)+' ▶</button>':(in3?'':'<button class="gob2" data-cs="quiz">S’entraîner</button>'))+'</div></div>'}
+function quizSide(){const sc=qz&&qz.state?qz.state.score:null;let b={};try{b=JSON.parse(localStorage.getItem('atelierbt-pquiz')||'{}')}catch(e){}
+const row=(k,t)=>'<tr><td>'+t+'</td><td>'+(sc&&sc[k][1]?sc[k][0]+' / '+sc[k][1]:'–')+'</td><td>'+(b[k]!=null?b[k]+' %':'–')+'</td></tr>';
+return '<div class="box"><h3>Ton score</h3><div class="tw2"><table><thead><tr><th>Exercice</th><th>Cette fois</th><th>Meilleur</th></tr></thead><tbody>'+row('rep','Repère sur le poste')+row('ord','Remets dans l’ordre')+row('err','Trouve l’erreur')+row('qcm','Questions')+row('cel','Reconnais la cellule')+'</tbody></table></div></div><div class="box"><h3>Comment progresser</h3><ul style="margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px"><li>Suis d’abord le cours « Câblage HTA », étape par étape.</li><li>Chaque correction explique la règle : relis l’étape concernée.</li><li>Vise 90 % partout avant de passer à la consignation.</li></ul></div>'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cs]');if(!b)return;const a=b.dataset.cs,fromSide=$('side').contains(b);
+if(a==='prev')cst=Math.max(0,cst-1);else if(a==='next')cst=Math.min(12,cst+1);
+else if(a==='3d'){v3step=cst;view='3d';LS.set('atelierbt-pv-poste',view);render();return}
+else if(a==='quiz'){view='quiz';LS.set('atelierbt-pv-poste',view);render();return}else cst=+a;
+LS.set('atelierbt-pc-step',String(cst));drawView();side();if(fromSide)$('cabnav').scrollIntoView({block:'start',behavior:'smooth'})});
+document.addEventListener('change',e=>{if(e.target.id==='flow'){flow=e.target.checked;LS.set('atelierbt-pc-flow',flow?'1':'0');drawView()}});
+
+/* ---------- panneau de droite ---------- */
+function side(){if(!M)return;const S=M.S;let h='';
+if(view==='cons'){$('side').innerHTML=consSide();return}
+if(view==='cab'){$('side').innerHTML=cabSide();return}
+if(view==='3d'&&v3step){$('side').innerHTML=cabSide(v3step,true)+(sel?itemBox():'');return}
+if(view==='quiz'){$('side').innerHTML=quizSide();return}
+if(view==='cat'){$('side').innerHTML=PCAT.sideBox(M);return}
+const ok=[],w=[],chk=(c,t,lv)=>(c?ok:w).push({lvl:c?'ok':(lv||'warn'),t});
+if(S.type==='pref')chk(!M.room.ext.over,M.room.ext.over?'L\'implantation demande '+nf(M.need.L/1000,1)+' × '+nf(M.need.D/1000,1)+' m : au-delà du plus grand préfabriqué courant (10 × 3 m). Passe en local maçonné ou répartis sur deux postes.':'Préfabriqué '+nf(M.room.ext.L/1000,0)+' × '+nf(M.room.ext.W/1000,1)+' m : l\'implantation demande '+nf(M.need.L/1000,1)+' × '+nf(M.need.D/1000,1)+' m intérieurs.','err');
+else chk(true,'Local maçonné de '+nf(M.room.L/1000,1)+' × '+nf(M.room.W/1000,1)+' m intérieurs au minimum, hauteur 3 m.');
+if(M.S.type==='pref')chk(true,'Ventilation : dans un poste préfabriqué, elle est validée par l\'essai de type du constructeur (NF EN 62271-202, classe d\'enveloppe 10, 20 ou 30 K) pour une puissance de transformateur donnée ; vérifie que '+M.Sn+' kVA est couvert. Estimation par la formule : passages d\'air de '+nf(M.Sv,2)+' m² (bas) et '+nf(M.Sv2,2)+' m² (haut).','info');
+else chk(M.grOk,'Ventilation naturelle : grilles de '+nf(M.gw,2)+' × '+nf(M.g1,2)+' m (bas) et '+nf(M.gw,2)+' × '+nf(M.g2,2)+' m (haut), passage d\'air 50 %'+(M.grOk?'.':' : la grille haute dépasse 1,2 m, prévois une ventilation forcée thermostatée (avec alarme) ou un local plus haut.'));
+chk(true,M.cBT?'Comptage BT (un transformateur, In BT '+fI(M.InB)+' ≤ 2 000 A).':'Comptage HTA ('+(M.nT===2?'deux transformateurs':'In BT '+fI(M.InB)+' > 2 000 A')+') : cellule de comptage GBC et protection générale par disjoncteur DM1.','info');
+if(M.S.alim==='double')chk(true,'Double dérivation : cellule NSM (deux interrupteurs motorisés et automatisme de permutation) ; prévois une alimentation auxiliaire secourue pour les motorisations.','info');
+if(M.S.neutre==='comp')chk(true,M.needCM?'Neutre compensé : protection wattmétrique homopolaire (PWH) sur la protection générale, avec mesure de la tension résiduelle par la cellule CM.':'Neutre compensé : protection générale par fusibles, pas de protection wattmétrique ; le distributeur précise la détection directionnelle sur les câbles d\'arrivée.','info');
+if(M.nT===2)chk(true,'Deux transformateurs de '+M.Sn+' kVA : chacun protégé par sa cellule ('+(M.ptQM?'QM, fusibles '+nf(M.fus,1)+' A':'DM1')+'), chacun avec son Q0 ; coupleur BT ouvert et verrouillé avec Q01 et Q02 (pas de marche en parallèle).','info');
+if(M.tr.oil)chk(true,'Bac de rétention ≥ '+M.tr.oil+' L d\'huile'+(M.nT===2?' sous chaque transformateur':'')+', avec dispositif d\'extinction ou de coupe-feu selon le règlement applicable.');else chk(true,'Transformateur sec : pas de bac de rétention, protection par sondes de température.');
+if(M.Up!=null)chk(M.Up<=2000,'Défaut HTA à la terre (Ih '+M.IhEff+' A) : montée en potentiel des masses R × Ih ≈ '+nf(M.Up,0)+' V'+(M.Up>2000?' : élevé, vise une prise de terre plus basse ou demande au distributeur.':'.'),'warn');
+h+='<div class="verdict '+(w.some(x=>x.lvl==='err')?'fault':w.length?'warn':'info')+'"><h2>Poste '+(S.type==='pref'?'préfabriqué':'maçonné')+' à comptage '+(M.cBT?'BT':'HTA')+'</h2><p>'+M.cells.map(c=>c.id).join(' + ')+' · '+(M.nT===2?'T1 et T2 '+M.Sn+' kVA':'T1 '+M.Sn+' kVA')+' '+(M.tr.dry?'sec':'huile')+' · '+M.sch+'</p></div>';
+h+='<div class="figs"><div><small>In HTA / In BT</small><span class="big" style="font-size:22px">'+fI(M.InH)+' / '+fI(M.InB)+'</span></div><div><small>Pertes à évacuer</small><span class="big">'+nf(M.P,1)+' kW</span></div><div><small>Entrée / sortie d\'air</small><span class="big" style="font-size:22px">'+nf(M.Sv,2)+' / '+nf(M.Sv2,2)+' m²</span></div><div><small>Local intérieur</small><span class="big" style="font-size:22px">'+nf(M.room.L/1000,1)+' × '+nf(M.room.W/1000,1)+' m</span></div></div>';
+h+='<div class="box"><h3>Vérifications</h3><ul class="chk">'+ok.concat(w).map(c=>'<li class="'+c.lvl+'">'+esc(c.t)+'</li>').join('')+'</ul></div>';
+h+=itemBox();$('side').innerHTML=h}
+function itemBox(){if(!sel)return '<p class="note">Touche un équipement sur le dessin pour voir son rôle et ses caractéristiques.</p>';const T=M.tr,ul=a=>'<ul>'+a.filter(Boolean).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';let t='',b='';
+if(sel.startsWith('cell:')){const c=M.cells.find(x=>x.id===sel.slice(5));if(!c)return '';t='Cellule '+c.id+' · '+c.ty;
+const D={IM:['Interrupteur-sectionneur (630 A en général) : coupe le courant de charge, sépare visiblement.','Sectionneur de terre verrouillé avec l\'interrupteur.','Voyants VPIS : présence de tension sur le câble.','Raccorde un câble de la boucle du distributeur : c\'est lui qui la manœuvre.'],
+QM:['Combiné interrupteur-fusibles : l\'interrupteur coupe la charge, les fusibles le court-circuit.','Fusibles '+nf(M.fus,1)+' A (In HTA '+fI(M.InH)+'), percuteur qui ouvre les trois phases.','Sectionneur de terre en aval, verrouillé avec l\'interrupteur, et clé de l\'accès au transformateur.','Bobine de déclenchement reliée au DGPT2 ou aux sondes du transformateur.'],
+DM1:['Disjoncteur HTA (coupure dans le SF6 ou le vide) et sectionneur.','Relais de protection : maximum de courant phase (51) et terre (51N), alimenté par des TC.','Réglages fixés en accord avec le distributeur (sélectivité avec le poste source).','Sectionneur de terre et verrouillages.'],
+GBC:['Transformateurs de courant (TC) et de tension (TT) de comptage.','Compteur du distributeur dans un coffret plombé.','Présente quand le comptage est en HTA.']};
+const K2=window.PCAT&&PCAT.CAT[c.ty];b=ul([c.role,...(D[c.ty]||(K2?K2.contenu:[])),'Largeur '+c.w+' mm, profondeur 940 mm, hauteur 1 600 mm (ordre de grandeur).'])+'<p style="margin:8px 0 0"><button class="gob" data-catgo="'+c.ty+'">Voir la fiche '+c.ty+' du catalogue</button></p>'}
+else if(sel==='tr'){t=(M.nT===2?'Transformateurs T1 et T2 ':'Transformateur T1 ')+M.Sn+' kVA';b=ul([M.U+' kV / 410 V, couplage Dyn11, ucc '+M.ucc+' %.',(T.dry?'Sec enrobé, sondes PTC dans les enroulements.':'Huile minérale ou ester, '+T.oil+' L, relais DGPT2 (gaz, pression, température).'),'Dimensions ≈ '+T.L+' × '+T.l+' × '+T.H+' mm, masse ≈ '+nf(T.m/1000,1)+' t.','Pertes à vide P0 ≈ '+nf(T.P0/1000,2)+' kW, en charge Pk ≈ '+nf(T.Pk/1000,1)+' kW à pleine charge ; à '+nf(M.load*100,0)+' % de charge (projet) : '+nf(M.Pact,2)+' kW.','Accès grillagé, verrouillé par la clé du sectionneur de terre.'])}
+else if(sel==='bt'){t=M.bt.tgbt?'TGBT dans le local':'Tableau BT du poste';b=ul([M.bt.lab,'≈ '+M.bt.W+' × '+M.bt.D+' × '+M.bt.H+' mm.',M.bt.tgbt?'Dans un local maçonné, le TGBT peut être installé dans le poste, au plus près du transformateur.':'Dans un préfabriqué, un tableau BT réduit (disjoncteur général, comptage) ; le TGBT est dans le bâtiment, alimenté par la liaison du projet.'])}
+else if(sel==='Q0'){t='Disjoncteur général Q0';b=ul([M.Q0.In+' A, pouvoir de coupure '+M.Q0.pdc+' kA (Icc aux bornes du transformateur '+nf(M.Ik,1)+' kA).','Sépare le transformateur du TGBT, condamnable en position ouverte.','Premier appareil ouvert lors d\'une consignation : la manœuvre HTA se fait alors à vide.'])}
+else if(sel==='cabh'||sel==='cabim'){t=sel==='cabh'?'Câble HTA vers le transformateur':'Câbles HTA du distributeur';b=ul([sel==='cabh'?'Trois câbles unipolaires 12/20 kV en trèfle, de la cellule PT au transformateur par le caniveau, environ '+M.htaL+' m par phase.':'Trois câbles unipolaires par circuit de la boucle, en fourreau, raccordés par le distributeur sur les cellules IM.','Extrémités avec contrôle de champ ; écran relié à la terre aux deux bouts.','Voir le cours « Câblage HTA », étapes '+(sel==='cabh'?'7 et 8':'1 à 4')+'.'])}
+else if(sel==='cabb'){t='Câbles BT du transformateur';b=ul(['Des bornes 2U, 2V, 2W et 2N vers '+(M.bt.tgbt?'le TGBT':'le tableau BT')+', par groupes de phases, neutre repéré bleu.',M.link&&M.link.cable?'Liaison du projet : '+M.link.cable+'.':null,'Voir le cours « Câblage HTA », étape 10.'])}
+else if(sel==='vent'){t='Grilles de ventilation';b=ul(['Entrée d’air basse, sortie haute : l’air chaud monte au-dessus du transformateur.','Passages d’air estimés : '+nf(M.Sv,2)+' m² en bas, '+nf(M.Sv2,2)+' m² en haut.'])}
+else if(sel==='pe'){t='Terre du poste';b=ul(['Ceinture en cuivre nu autour du local, reliée à la prise de terre du site.','Barre de terre : masses des cellules, cuve du transformateur, grillage, portes métalliques, écrans des câbles HTA.',M.Rp!=null?'Prise de terre R ≈ '+nf(M.Rp,1)+' Ω ; défaut HTA à la terre : R × Ih ≈ '+nf(M.Up,0)+' V.':null,'Schéma '+M.sch+'.'])}
+return '<div class="item"><h3>'+esc(t)+'</h3>'+b+'</div>'}
+function calc(){const T=M.tr,L=[
+'In HTA = S / (√3 × U) = '+M.Sn+' kVA / (√3 × '+M.U+' kV) = '+fI(M.InH)+' ; In BT = '+M.Sn+' / (√3 × 0,4) = '+fI(M.InB)+'.',
+M.nT===2?'Deux transformateurs : la puissance du projet ('+snap.calc.tr.Sn+' kVA) est partagée → 2 × '+M.Sn+' kVA ; courant de base IB = '+M.Stot+' / (√3 × '+M.U+') = '+fI(M.IB)+'.':null,
+'Comptage : '+(M.cBT?'un seul transformateur, In BT ≤ 2 000 A → comptage BT, au secondaire du transformateur.':(M.nT===2?'deux transformateurs':'In BT > 2 000 A')+' → comptage HTA (cellule TC/TT) et protection générale par disjoncteur HTA (DM1).'),
+'Arrivées : '+(M.S.alim==='artere'?'coupure d\'artère → IM1 et IM2.':M.S.alim==='double'?'double dérivation → cellule NSM (normal / secours, permutation automatique).':'simple dérivation → IM1.'),
+M.S.neutre==='comp'?'Neutre HTA compensé : courant de défaut faible (≈ 40 A, valeur à confirmer) ; '+(M.needCM?'protection générale par disjoncteur → protection wattmétrique homopolaire (PWH), qui mesure la tension résiduelle : cellule CM (TT).':'protection générale par fusibles : pas de PWH.'):null,
+'Protection du transformateur : '+(M.nT===2?(M.ptQM?'In HTA par transformateur '+fI(M.InH)+' → fusibles ≈ 2,2 × In = '+nf(2.2*M.InH,1)+' A → '+nf(M.fus,1)+' A disponible : une cellule QM par transformateur.':'In HTA par transformateur '+fI(M.InH)+' : pas de fusible assez gros → un disjoncteur DM1 par transformateur.'):M.fusOk?'courant de base '+fI(M.InH)+' ≤ 45 A et un seul transformateur → combiné interrupteur-fusibles (QM). Calibre ≈ 2,2 × In HTA = '+nf(2.2*M.InH,1)+' A (tenue au courant d\'enclenchement, environ 12 × In pendant 0,1 s) → '+nf(M.fus,1)+' A normalisé, à confirmer dans le tableau du constructeur.':'disjoncteur HTA avec relais (DM1).'),
+'Cellules : '+M.cells.map(c=>c.id+' '+c.w+' mm').join(' + ')+' = '+nf(M.cw/1000,3)+' m de façade.',
+'Icc au point de livraison = Scc / (√3 × U) = '+snap.opts.scc+' MVA / (√3 × '+M.U+' kV) = '+nf(M.IccH/1000,1)+' kA : tenue des cellules (12,5 à 25 kA en standard).',
+'Côté BT : Icc '+nf(M.Ik,1)+' kA aux bornes '+(M.nT===2?'de chaque transformateur → Q01 et Q02 ':'du transformateur → Q0 ')+M.Q0.In+' A, PdC '+M.Q0.pdc+' kA'+(M.nT===2?' ; le coupleur reste ouvert (sinon l\'Icc double au TGBT).':'.'),
+'Implantation (le long du mur du fond) : dégagement '+nf(0.35,2)+' m + '+(M.nT===2?'deux zones transformateur 2 × '+nf(M.tz.w/1000,2)+' m + 0,2 m':'zone transformateur '+nf(M.tz.w/1000,2)+' m')+' + '+nf(0.4,1)+' m + cellules '+nf(M.cw/1000,2)+' m + '+nf(0.4,1)+' m + BT '+nf(M.bt.W/1000,2)+' m + '+nf(0.35,2)+' m = '+nf(M.need.L/1000,2)+' m ; profondeur max(zone transformateur '+nf(M.tz.d/1000,2)+' m, cellules 0,94 m) + couloir '+nf(M.COR/1000,1)+' m = '+nf(M.need.D/1000,2)+' m.',
+'Pertes à évacuer, transformateur à pleine charge (le local doit tenir la puissance nominale, pas seulement la charge actuelle) : P0 + Pk = '+nf(T.P0/1000,2)+' + '+nf(T.Pk/1000,1)+' = '+nf(M.Ptr,2)+' kW, + 0,3 kW d\'appareillage → P = '+nf(M.P,2)+' kW. Avec la charge actuelle du projet ('+nf(M.load*100,0)+' %) : '+nf(M.Pact,2)+' kW pour le transformateur.',
+'Ventilation naturelle : H = '+nf(M.Hv,2)+' m entre le milieu du transformateur et le milieu de la sortie d\'air. S = 0,18 × P / √H = 0,18 × '+nf(M.P,2)+' / √'+nf(M.Hv,2)+' = '+nf(M.Sv,2)+' m² en bas ; S\' = 1,1 × S = '+nf(M.Sv2,2)+' m² en haut (sections nettes). Grilles à 50 % de passage, largeur '+nf(M.gw,2)+' m → hauteurs '+nf(M.g1,2)+' et '+nf(M.g2,2)+' m.',
+T.oil?'Rétention : volume du bac ≥ volume d\'huile = '+T.oil+' L.':null,
+M.Rp!=null?'Défaut HTA à la terre : les masses du poste montent à R × Ih = '+nf(M.Rp,1)+' Ω × '+M.S.Ih+' A ≈ '+nf(M.Up,0)+' V pendant le défaut. '+(M.rg==='TT'?'En TT, la terre du neutre et celle des masses BT sont séparées : cette montée ne se transmet pas aux masses BT par le PE.':'En '+M.rg+', toutes les terres sont interconnectées (TNR) : l\'ensemble monte ensemble, sans différence de potentiel entre masses voisines.'):null].filter(Boolean);
+$('calc').innerHTML=L.map(t=>'<div>'+esc(t)+'</div>').join('')}
+function tables(){const T=M.tr,row=a=>'<tr>'+a.map(x=>'<td>'+esc(String(x))+'</td>').join('')+'</tr>';
+$('tables').innerHTML='<div><h3>Cellules HTA</h3><div class="tw2"><table><thead><tr><th>Repère</th><th>Type</th><th>Fonction</th><th>Largeur</th></tr></thead><tbody>'+M.cells.map(c=>row([c.id,c.ty,c.role,c.w+' mm'])).join('')+'</tbody></table></div></div>'+
+'<div><h3>Équipements du local</h3><div class="tw2"><table><thead><tr><th>Équipement</th><th>L × P × H (mm)</th><th>Remarque</th></tr></thead><tbody>'+
+M.trs.map(x=>row(['Transformateur '+x.id+' '+x.Sn+' kVA',x.L+' × '+x.l+' × '+x.H,(x.dry?'sec':'huile '+x.oil+' L')+', ≈ '+nf(x.m/1000,1)+' t'])).join('')+row(['Cellules HTA',M.cw+' × 940 × 1600',M.cells.length+' cellules'])+row([M.bt.tgbt?'TGBT':'Tableau BT',M.bt.W+' × '+M.bt.D+' × '+M.bt.H,M.bt.lab])+(T.oil?row(['Bac de rétention'+(M.nT===2?' (×2)':''),(T.L+200)+' × '+(T.l+200)+' × 150','≥ '+T.oil+' L']):'')+row(['Grilles de ventilation',Math.round(M.gw*1000)+' × '+Math.round(M.g1*1000)+' (bas), '+Math.round(M.gw*1000)+' × '+Math.round(M.g2*1000)+' (haut)','sections nettes '+nf(M.Sv,2)+' et '+nf(M.Sv2,2)+' m², passage 50 %'])+
+row(['Local',(M.room.ext?M.room.ext.L+' × '+M.room.ext.W+' (extérieur)':M.room.L+' × '+M.room.W+' × '+M.room.H),M.S.type==='pref'?'préfabriqué béton':'maçonné, porte coupe-feu selon le bâtiment'])+'</tbody></table></div></div>'}
+function ctrls(){const S=setOf();$('ctrls').innerHTML=BT.seg('type','Type de poste',[['pref','Préfabriqué extérieur'],['maconne','Local maçonné']],S.type,'Préfabriqué : livré équipé, posé sur une fouille. Maçonné : un local du bâtiment, qui peut accueillir le TGBT.')+
+BT.seg('alim','Raccordement au réseau',[['artere','Coupure d\'artère'],['derivation','Simple dérivation'],['double','Double dérivation']],S.alim,'Coupure d\'artère : le poste est sur la boucle (deux cellules IM). Simple dérivation : une seule arrivée (zones rurales). Double dérivation : deux câbles, normal et secours, avec permutation automatique (cellule NSM).')+
+BT.seg('U','Tension HTA',[[15,'15 kV'],[20,'20 kV']],S.U)+BT.seg('tech','Transformateur',[['huile','À huile'],['sec','Sec (enrobé)']],S.tech,'Le sec évite le bac de rétention et le risque d\'incendie d\'huile ; il coûte plus cher et supporte moins bien l\'humidité et la poussière.')+
+BT.seg('ntr','Transformateurs',[[1,'Un seul'],[2,'Deux (puissance partagée)']],S.ntr,'Deux transformateurs de la moitié de la puissance : disponibilité en cas de panne d\'un transformateur, mais comptage HTA et protection générale par disjoncteur obligatoires.')+BT.seg('neutre','Neutre du réseau HTA',[['imp','Impédant'],['comp','Compensé']],S.neutre,'Impédant : courant de défaut limité à 300 ou 1 000 A. Compensé (bobine accordée, réseaux ruraux) : courant de défaut faible, protection wattmétrique homopolaire, qui demande une mesure de tension (cellule CM) dès que la protection générale est un disjoncteur.')+(S.neutre==='comp'?'':BT.seg('Ih','Courant de défaut HTA à la terre Ih',[[150,'150 A'],[300,'300 A'],[1000,'1 000 A']],S.Ih,'Donné par le distributeur.'))}
+const cur={};BT.bind($('ctrls'),cur,k=>{const v=cur[k];loc[k]=v;BT.save('poste',loc);if(snap){snap.encl=Object.assign({},snap.encl||{});snap.encl.__poste=Object.assign({},snap.encl.__poste||{},{[k]:v});post({apply:[{t:'encl',board:'__poste',set:{[k]:v},lab:'Poste HTA : '+LAB[k]+' = '+(VAL[v]||String(v).replace('.',','))}]})}if(k==='type'||k==='tech'||k==='alim'||k==='ntr'||k==='neutre'){cs=PST.cState();if(k==='neutre')ctrls()}render()});
+$('reset').addEventListener('click',()=>{Object.keys(loc).forEach(k=>delete loc[k]);Object.assign(loc,PST.DEF);BT.save('poste',loc);if(snap){snap.encl=Object.assign({},snap.encl||{},{__poste:{}});post({apply:[{t:'encl',board:'__poste',set:null,lab:'Poste HTA : valeurs par défaut'}]})}cs=PST.cState();render()});
+$('views').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;view=b.dataset.v;LS.set('atelierbt-pv-poste',view);sel='';render()});
+$('t3').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const d=b.dataset.d;
+if(d==='open'){v3open=!v3open;if(v3)v3.setOpen(v3open)}else if(d==='flow'){v3flow=!v3flow;if(v3)v3.setFlow(v3flow)}else if(d==='sp'||d==='sn'){v3step=Math.max(0,Math.min(12,v3step+(d==='sn'?1:-1)));if(v3)v3.setStep(v3step);side()}else if(v3){v3.view(d);if(v3step){v3step=0;v3.setStep(0);side()}}t3UI()});
+function t3UI(){const q=s=>$('t3').querySelector(s);q('[data-d=open]').setAttribute('aria-pressed',String(v3open));q('[data-d=flow]').setAttribute('aria-pressed',String(v3flow));$('st3l').textContent=v3step?'Étape '+v3step+' / 12':'Parcours';q('[data-d=sp]').disabled=v3step<=0;q('[data-d=sn]').disabled=v3step>=12}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-s3]');if(!b)return;v3step=Math.max(0,Math.min(12,v3step+(b.dataset.s3==='next'?1:-1)));if(v3)v3.setStep(v3step);t3UI();side()});
+$('zm').addEventListener('click',e=>{const b=e.target.closest('button[data-z]');if(!b)return;const z=+b.dataset.z;zoom=z===0?1:Math.max(1,Math.min(5,zoom*(z>0?1.5:1/1.5)));$('draw').style.setProperty('--z',zoom)});
+$('draw').addEventListener('click',e=>{const h=e.target.closest('.hit[data-ref]');if(!h||view==='cons')return;sel=sel===h.dataset.ref?'':h.dataset.ref;$('draw').querySelectorAll('.hit').forEach(x=>x.classList.toggle('on',x.dataset.ref===sel));side()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x=demo]');if(b)post({demo:true})});
+window.addEventListener('message',e=>{const d=e.data;if(d&&typeof d==='object'&&d.snap){snap=d.snap;render()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-catgo],[data-catx],[data-catf],[data-cat3]');if(!b||!M)return;
+if(b.dataset.cat3){catOpen=!catOpen;if(catV)catV.setOpen(catOpen);b.setAttribute('aria-pressed',String(catOpen));b.textContent=catOpen?'Fermer la face':'Ouvrir la face';return}
+if(b.dataset.catf){catF=b.dataset.catf;drawView();return}
+const fromCat=view==='cat';catTy=b.dataset.catx?'':(PCAT.CAT[b.dataset.catgo]?b.dataset.catgo:'');LS.set('atelierbt-pcat',catTy);if(!fromCat){view='cat';LS.set('atelierbt-pv-poste',view);sel='';render()}else drawView();
+const t=$('pcatdet')||$('draw');if(catTy&&t)t.scrollIntoView({block:'start',behavior:fromCat?'smooth':'auto'})});
+window.PSTM=()=>M;
+render();post({needSnap:true});
+}
+</script>
+</body>
+</html>
