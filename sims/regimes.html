@@ -208,7 +208,7 @@ const K={B:5,C:10,D:20};
 const SECS=[1.5,2.5,4,6,10,16,25,35,50,70,95];
 const INS=[10,16,20,25,32,40,50,63];
 const DEF={reg:'TT',UL:50,RA:30,RB:10,ddr:0.3,In:16,cb:'C',L:60,S:2.5,m:1,ddrTN:0,Zn:1700,C:1,mode:1,Ich:8,I2:4,I3:6,ch:'mono',eq:'moteur',view:'defaut'};
-const KEY='rdn-sim-v1';
+const KEY='atelierbt-regimes';try{if(localStorage.getItem(KEY)===null&&localStorage.getItem('rdn-sim-v1')!==null){localStorage.setItem(KEY,localStorage.getItem('rdn-sim-v1'));localStorage.removeItem('rdn-sim-v1')}}catch(e){}
 const st=Object.assign({},DEF);
 try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 st.view='defaut';delete st.cut;

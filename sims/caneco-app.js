@@ -2,7 +2,8 @@
 const CFG = Object.assign({ atelier: false, zip: 'saisie-zip.txt' }, window.TUTO_CFG || {});
 const L = window.LECONS, NV = window.NIVEAUX, CMP = window.COMPARE, $ = s => document.querySelector(s);
 const main = $('#main'), player = $('#player');
-const KEY = 'tuto-caneco-bt-1';
+const KEY = 'atelierbt-tuto-caneco';
+try { if (localStorage.getItem(KEY) === null && localStorage.getItem('tuto-caneco-bt-1') !== null) { localStorage.setItem(KEY, localStorage.getItem('tuto-caneco-bt-1')); localStorage.removeItem('tuto-caneco-bt-1'); } } catch (e) {}
 let st = { done: {}, step: {}, last: 0 };
 try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.done) st = Object.assign(st, r); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };

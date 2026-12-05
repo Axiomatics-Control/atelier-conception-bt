@@ -2,7 +2,8 @@
 const CFG = Object.assign({ atelier: false, zip: 'exercices-zip.txt' }, window.TUTO_CFG || {});
 const L = window.LECONS, NV = window.NIVEAUX, $ = s => document.querySelector(s);
 const main = $('#main'), player = $('#player');
-const KEY = 'tuto-autocad-elec-1';
+const KEY = 'atelierbt-tuto-autocad';
+try { if (localStorage.getItem(KEY) === null && localStorage.getItem('tuto-autocad-elec-1') !== null) { localStorage.setItem(KEY, localStorage.getItem('tuto-autocad-elec-1')); localStorage.removeItem('tuto-autocad-elec-1'); } } catch (e) {}
 let st = { done: {}, step: {}, last: 0 };
 try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.done) st = Object.assign(st, r); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };

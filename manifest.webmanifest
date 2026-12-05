@@ -3,7 +3,7 @@
   "short_name": "Atelier BT",
   "description": "Simulateurs pédagogiques de conception électrique basse tension : étude de projet, bilan, câbles, court-circuit, sélectivité, tutos AutoCAD et Caneco BT.",
   "lang": "fr",
-  "id": "./",
+  "id": "/atelier-conception-bt/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
