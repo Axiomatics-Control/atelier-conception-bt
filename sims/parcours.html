@@ -55,11 +55,12 @@ const S=[
 ['icc','Court-circuit','Quel courant de court-circuit au tableau ? Le pouvoir de coupure.'],
 ['reactif','Énergie réactive','Relever le cos φ avec des condensateurs.'],
 ['disjoncteur','Le disjoncteur','Comment il protège : thermique, magnétique, courbes B, C, D.'],
+['typescables','Câbles et fils','Quel câble poser ? Lire H07V-K ou U-1000 R2V, choisir selon l’usage.'],
 ['cables','Section des câbles','Ib ≤ In ≤ Iz : choisir la section avec les facteurs de correction.'],
 ['chute','Chute de tension','Reste-t-il assez de tension au bout du câble, même au démarrage ?'],
 ['harmoniques','Harmoniques','Pourquoi le neutre peut chauffer plus que les phases.'],
 ['regimes','Régimes de neutre','Protéger les personnes en cas de défaut d\'isolement.']];
-const ORDER=['bilan','disjoncteur','cables','chute','icc','regimes','selectivite','reactif','harmoniques'];
+const ORDER=['bilan','disjoncteur','typescables','cables','chute','icc','regimes','selectivite','reactif','harmoniques'];
 document.getElementById('steps').innerHTML=ORDER.map(id=>{const q=S.find(x=>x[0]===id);return '<li><b><a href="#" data-go="'+id+'" style="color:inherit">'+q[1]+'</a></b><span>'+q[2]+'</span></li>'}).join('');
 document.getElementById('steps').addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(a){e.preventDefault();BT.go(a.dataset.go)}});
 document.getElementById('goEtude').addEventListener('click',e=>{e.preventDefault();BT.go('etude')});
@@ -89,7 +90,7 @@ s+='<rect x="'+(cx-34)+'" y="394" width="68" height="44" rx="4" fill="var(--meta
 s+=ln(cx+34,430,cx+34,466,'var(--pe)',3)+ln(cx+34,430,cx+34,466,'var(--pey)',3,' stroke-dasharray="6 6"');
 s+=ln(cx+22,468,cx+46,468,'var(--ink)',2)+ln(cx+26,474,cx+42,474,'var(--ink)',2)+ln(cx+30,480,cx+38,480,'var(--ink)',2)+tt(cx+52,474,'terre');
 /* étiquettes cliquables, dans l'ordre vertical des éléments */
-const anchor={bilan:[cx+16,64],selectivite:[cx+10,150],icc:[cx+56,156],reactif:[cx+46,188],disjoncteur:[cx+10,220],cables:[cx+4,290],chute:[cx+4,372],harmoniques:[cx+34,410],regimes:[cx+44,472]};
+const anchor={bilan:[cx+16,64],selectivite:[cx+10,150],icc:[cx+56,156],reactif:[cx+46,188],disjoncteur:[cx+10,220],typescables:[cx+4,252],cables:[cx+4,300],chute:[cx+4,372],harmoniques:[cx+34,410],regimes:[cx+44,472]};
 const slots=S.length,top=28,gap=(H-top-30)/(slots-1);
 S.forEach((q,i)=>{const y=top+i*gap,a=anchor[q[0]],w=Math.min(W-px-10,wide?440:999),h=40;
 s+='<path d="M'+a[0]+','+a[1]+' L'+(px-8)+','+y+'" fill="none" stroke="var(--mute)" stroke-width="1" stroke-dasharray="3 3"/><circle cx="'+a[0]+'" cy="'+a[1]+'" r="3" fill="var(--fault)"/>';

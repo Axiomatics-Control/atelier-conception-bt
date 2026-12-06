@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Câbles et fils</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+:root{--sh-noir:light-dark(#2a2d33,#4b5058);--sh-gris:light-dark(#a9afb8,#5d636c);--sh-orange:light-dark(#df7a1d,#c96a14);--bour:light-dark(#e6e8eb,#2a2e34);--inner:light-dark(#c9cdd3,#3b4047);--arm:light-dark(#7d848e,#959ca6);--alu:light-dark(#b7bcc4,#8d939b)}
+.pad{padding:14px 16px}
+.stepnav .seg button{display:inline-flex;align-items:center;gap:8px}
+.stepnav .seg button b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid currentColor;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chips button{min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:20px;background:var(--sheet);font-size:15px;font-variant-numeric:tabular-nums}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips button:hover{border-color:var(--ink)}
+.famdesc{margin:8px 0 0;color:var(--mute);font-size:15px}
+.xs{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:8px 18px;align-items:center;margin-top:6px}
+@media(max-width:560px){.xs{grid-template-columns:minmax(0,1fr)}.xs svg{max-width:240px;margin:0 auto}}
+.xs svg{width:100%;height:auto;display:block}
+.xs svg.focus g[data-l]{opacity:.15;transition:opacity .15s}
+.xs svg.focus g[data-l].on{opacity:1}
+.layers{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.layers li{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:6px;cursor:default;font-size:15px;line-height:1.35}
+.layers li:hover,.layers li:focus{background:var(--panel);outline:none}
+.layers li:focus-visible{outline:2px solid var(--n)}
+.layers i{flex:none;width:16px;height:16px;border-radius:50%;margin-top:2px;border:1px solid var(--line)}
+.layers b{font-weight:600}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;font-size:15px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:500}
+.res ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.box.av{border-color:color-mix(in srgb,var(--warn) 45%,var(--line));background:color-mix(in srgb,var(--warn) 7%,var(--panel))}
+.lnk{min-height:44px;padding:0 14px;border:1px solid var(--ink);border-radius:8px;background:var(--sheet);font-weight:600;margin:8px 8px 0 0}
+.inrow{display:flex;gap:8px;margin-top:4px}
+.inrow input{flex:1;font-size:18px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.inrow button{min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}
+.code{display:flex;flex-wrap:wrap;gap:3px;margin:16px 0 8px;font:700 clamp(26px,4.4vw,40px)/1.1 "Barlow Semi Condensed",Barlow,system-ui,sans-serif}
+.code span{padding:4px 6px;border-radius:6px;border-bottom:4px solid var(--c,var(--line));background:color-mix(in srgb,var(--c,var(--line)) 14%,transparent)}
+.code span.sp{background:none;border:0;padding:4px 2px}
+.dect td:first-child{font-weight:700;white-space:nowrap;font-size:16px}
+.dect td{text-align:left!important;white-space:normal!important;vertical-align:top}
+.dect td i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
+.dect .bad td{color:var(--fault)}
+.projlist{display:grid;gap:4px;max-height:300px;overflow:auto;margin-top:6px}
+.projlist button{text-align:left;min-height:40px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);font-size:14px;line-height:1.3}
+.projlist button:hover{border-color:var(--ink)}
+.projlist small{display:block;color:var(--mute)}
+.sw{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.sw li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.35}
+.sw i{flex:none;width:26px;height:14px;border-radius:7px;margin-top:3px;border:1px solid var(--line)}
+.sw i.vj{background:repeating-linear-gradient(90deg,var(--pe) 0 6px,var(--pey) 6px 12px)}
+.fig2{display:block;width:100%;height:auto}
+.ladder{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0 4px}
+.ladder div{border:1px solid var(--line);border-radius:6px;padding:8px 2px;text-align:center;font-weight:700;font-size:15px;background:var(--sheet)}
+.ladder div.e{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,var(--sheet))}
+.ladder div.c{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--sheet))}
+.ladder div.b{border-color:var(--n);background:color-mix(in srgb,var(--n) 12%,var(--sheet))}
+.lad-ax{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.tl{list-style:none;margin:10px 0 0;padding:0 0 0 18px;border-left:2px solid var(--line);display:grid;gap:12px}
+.tl li{position:relative;font-size:15px}
+.tl li::before{content:"";position:absolute;left:-25px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--ink)}
+.tl b{display:block}
+.qopts{display:grid;gap:8px;margin:14px 0}
+.qopts button{min-height:48px;text-align:left;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);font-size:16px}
+.qopts button:hover:not(:disabled){border-color:var(--ink)}
+.qopts button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--sheet))}
+.qopts button.ko{border-color:var(--fault);background:color-mix(in srgb,var(--fault) 12%,var(--sheet))}
+.qopts button:disabled{cursor:default;color:var(--ink)}
+.qdots{display:flex;flex-wrap:wrap;gap:6px}
+.qdots button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--sheet);font-weight:600;font-size:14px}
+.qdots button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.qdots button.ko{background:var(--fault);border-color:var(--fault);color:#fff}
+.qdots button.cur{outline:2px solid var(--ink);outline-offset:2px}
+.qtxt{font:600 22px/1.25 "Barlow Semi Condensed",Barlow,system-ui,sans-serif;margin:6px 0 0}
+.qcount{color:var(--mute);font-size:14px;margin:0}
+.fb{border-radius:8px;padding:12px 14px;border:1px solid var(--line)}
+.fb.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--sheet))}
+.fb.ko{border-color:var(--fault);background:color-mix(in srgb,var(--fault) 9%,var(--sheet))}
+.fb p{margin:4px 0 0}
+.refs table{margin-top:8px}
+</style>
+</head>
+<body data-tab="typescables">
+<header class="band"><div class="wrap">
+<h1>Câbles et fils : les reconnaître, les lire, les choisir</h1>
+<p class="lede">H07V-K, U-1000 R2V, H07RN-F : chaque lettre de la désignation dit comment le conducteur est construit, donc où on a le droit de le poser et quelle colonne du tableau des courants admissibles il utilise. Avant de calculer une section, on choisit le câble.</p>
+</div></header>
+<section class="band stepnav" style="padding-top:0;padding-bottom:12px"><div class="wrap"><div class="seg" id="steps" role="group" aria-label="Étapes de l'onglet"></div></div></section>
+<main class="band" style="padding-top:0"><div class="wrap" id="view"></div></main>
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="learn">
+<div><h2>Ce qu'il faut retenir</h2><ul>
+<li>Un <b>fil</b> (conducteur isolé) n'a qu'un isolant : toujours dans un conduit, une goulotte, une moulure ou une armoire. Un <b>câble</b> a en plus une gaine : il peut aller sur un chemin de câbles.</li>
+<li>Système harmonisé : <b>H</b>, la tension (05 = 300/500 V, 07 = 450/750 V), l'isolant, la gaine, puis après le tiret l'âme (U massive, R câblée, K ou F souple). Exemple : H07RN-F.</li>
+<li>Système français : <b>U-1000</b> puis l'isolant et la gaine : R2V = isolant PR, gaine épaisse en PVC. AR2V : âme aluminium. RVFV : armé.</li>
+<li>L'isolant fixe le courant admissible : PVC 70 °C, PR 90 °C. Le caoutchouc d'un H07RN-F ne tient que 60 °C : tableau du fabricant.</li>
+<li>3G2,5 : 3 conducteurs de 2,5 mm² dont un vert-jaune ; 4X120 : 4 conducteurs sans vert-jaune.</li>
+</ul></div>
+<div><h2>Attention</h2><ul>
+<li>Le même R n'a pas le même sens : caoutchouc dans H07RN-F, polyéthylène réticulé dans U-1000 R2V.</li>
+<li>Vert-jaune : conducteur de protection, et rien d'autre. Bleu clair : neutre.</li>
+<li>ERP et IGH dont le permis est déposé depuis le 23 mai 2025 : câbles classés au moins Cca-s2,d2,a2. Le U-1000 R2V courant (Eca) n'y va plus.</li>
+<li>Liaison qui bouge ou vibre : âme souple (classe 5 ou 6), jamais de fil ou de câble rigide.</li>
+<li>Variateur : câble blindé, écran raccordé sur 360° côté variateur et côté moteur.</li>
+</ul></div>
+</div>
+<details><summary>Normes et documents de référence</summary><ul>
+<li>FD HD 361 S4 (indice NF C 30-202) : système de désignation des câbles, harmonisé et français.</li>
+<li>NF C 32-321 (U-1000 R2V et AR2V), NF C 32-322 (U-1000 RVFV et ARVFV) ; série EN 50525 : fils et câbles harmonisés jusqu'à 450/750 V.</li>
+<li>NF EN 60228 : classes des âmes. HD 308 S2 : couleurs des conducteurs. NF EN 60204-1, § 13.2 : couleurs dans les équipements de machines.</li>
+<li>Règlement Produits de construction (UE n° 305/2011) : Euroclasses de réaction au feu, obligatoires pour les câbles d'installation fixe depuis le 1er juillet 2017. Arrêté du 17 mai 2024 : ERP et IGH, Cca-s2,d2,a2 depuis le 23 mai 2025.</li>
+<li>NF C 15-100 : choix des canalisations selon les influences externes, modes de pose et courants admissibles.</li>
+</ul></details>
+<nav class="nextnav" id="nextnav"></nav></div></section>
+<script src="../shared.js"></script>
+<script src="typescables-data.js"></script>
+<script>
+{
+const {FAM,CAT,H,U,QUIZ}=window.CABLES;
+const $=id=>document.getElementById(id),esc=BT.esc;
+const st=BT.state('typescables',{step:'familles',fam:'rigides',cab:'r2v',code:'U-1000 R2V 5G16',ou:'fixe',bat:'ind',huile:0,ext:0,chocs:0,mvt:0,qi:0,qa:[]});
+if(!Array.isArray(st.qa))st.qa=[];
+const save=()=>BT.save('typescables',st);
+const byId=id=>CAT.find(c=>c.id===id);
+if(!byId(st.cab))st.cab='r2v';
+const STEPS=[['familles','Les familles'],['lire','Lire une désignation'],['couleurs','Âmes et couleurs'],['choisir','Choisir un câble'],['feu','Feu et sécurité'],['exos','S\'exercer']];
+const COL={vj:'var(--pe)',bl:'var(--n)',ma:'var(--l1)',no:'var(--l2)',gr:'var(--l3)',ro:'var(--fault)',bf:'#1c3f8f',or:'#e07b1f'};
+const SH={noir:'var(--sh-noir)',gris:'var(--sh-gris)',orange:'var(--sh-orange)'};
+
+/* ---------- coupe d'un câble ---------- */
+function strands(cx,cy,ra,kind){
+  const fill=kind==='al'?'var(--alu)':'var(--cu)';
+  if(kind==='m')return '<circle cx="'+cx+'" cy="'+cy+'" r="'+ra+'" fill="'+fill+'"/>';
+  const pts=[[0,0]];let s;
+  if(kind==='c'||kind==='al'){s=ra/3;for(let i=0;i<6;i++)pts.push([2*s*Math.cos(i*Math.PI/3),2*s*Math.sin(i*Math.PI/3)])}
+  else{s=ra/5;for(let i=0;i<6;i++)pts.push([2*s*Math.cos(i*Math.PI/3),2*s*Math.sin(i*Math.PI/3)]);for(let i=0;i<12;i++)pts.push([3.9*s*Math.cos(i*Math.PI/6+Math.PI/12),3.9*s*Math.sin(i*Math.PI/6+Math.PI/12)])}
+  return '<circle cx="'+cx+'" cy="'+cy+'" r="'+ra+'" fill="color-mix(in srgb,'+fill+' 55%,var(--sheet))"/>'+pts.map(p=>'<circle cx="'+(cx+p[0]).toFixed(1)+'" cy="'+(cy+p[1]).toFixed(1)+'" r="'+(s*0.96).toFixed(2)+'" fill="'+fill+'" stroke="color-mix(in srgb,'+fill+' 60%,#000)" stroke-width="0.6"/>').join('')}
+function core(cx,cy,ra,ri,col,kind,num){
+  let s='<circle cx="'+cx+'" cy="'+cy+'" r="'+ri+'" fill="'+COL[col]+'" stroke="var(--ink)" stroke-width="0.8"/>';
+  if(col==='vj')s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+((ri+ra)/2).toFixed(2)+'" fill="none" stroke="var(--pey)" stroke-width="'+(ri-ra).toFixed(2)+'" stroke-dasharray="'+(Math.PI*(ri+ra)/8).toFixed(2)+'"/>';
+  return '<g data-l="iso">'+s+'</g><g data-l="ame">'+strands(cx,cy,ra,kind)+'</g>'+(num?'<text x="'+cx+'" y="'+(cy-(ra+ri)/2+(ri-ra)*0.32).toFixed(1)+'" text-anchor="middle" style="font-size:'+((ri-ra)*0.9).toFixed(1)+'px;font-weight:700;fill:var(--bg);stroke:none">'+num+'</text>':'')}
+function xsec(c){
+  const d=c.dr,n=d.n;let ra,ri,R;
+  if(n===1){ra=44;ri=68;R=0}else{ra=15;ri=24;R=n===7?2*ri:ri/Math.sin(Math.PI/n)}
+  let r=n===1?ri:R+ri+5;const rb=r,ring={};
+  if(d.inner){ring.inner=[r,r+7];r+=7}
+  if(d.ecran){ring.ecran=[r,r+6];r+=6}
+  if(d.armure){ring.armure=[r,r+10];r+=10}
+  if(d.gaine){ring.gaine=[r,r+12];r+=12}
+  const k=136/Math.max(r,ri),cx=150,cy=150,K=v=>v*k;
+  let s='<svg viewBox="0 0 300 300" role="img" aria-label="Coupe du câble '+esc(c.d)+'" id="xsvg">';
+  const ann=(key,a,b,fill,extra)=>'<g data-l="'+key+'"><circle cx="'+cx+'" cy="'+cy+'" r="'+K((a+b)/2).toFixed(1)+'" fill="none" stroke="'+fill+'" stroke-width="'+K(b-a).toFixed(1)+'"'+(extra||'')+'/></g>';
+  if(ring.gaine)s+=ann('gaine',ring.gaine[0],ring.gaine[1],SH[d.gaine]||SH.gris);
+  if(ring.armure)s+='<g data-l="armure"><circle cx="'+cx+'" cy="'+cy+'" r="'+K(ring.armure[0]+2.6).toFixed(1)+'" fill="none" stroke="var(--arm)" stroke-width="'+K(4).toFixed(1)+'" stroke-dasharray="'+K(9)+' '+K(1.6)+'"/><circle cx="'+cx+'" cy="'+cy+'" r="'+K(ring.armure[1]-2.6).toFixed(1)+'" fill="none" stroke="var(--arm)" stroke-width="'+K(4).toFixed(1)+'" stroke-dasharray="'+K(9)+' '+K(1.6)+'" stroke-dashoffset="'+K(5)+'"/></g>';
+  if(ring.ecran)s+=ann('ecran',ring.ecran[0],ring.ecran[1],'var(--cu)',' stroke-dasharray="'+K(2.2).toFixed(1)+' '+K(1.4).toFixed(1)+'"');
+  if(ring.inner)s+=ann('inner',ring.inner[0],ring.inner[1],'var(--inner)');
+  if(n>1)s+='<g data-l="bourrage"><circle cx="'+cx+'" cy="'+cy+'" r="'+K(rb).toFixed(1)+'" fill="var(--bour)" stroke="var(--line)"/></g>';
+  const pos=[];if(n===1)pos.push([0,0]);else if(n===7){pos.push([0,0]);for(let i=0;i<6;i++)pos.push([R*Math.cos(i*Math.PI/3-Math.PI/2),R*Math.sin(i*Math.PI/3-Math.PI/2)])}else for(let i=0;i<n;i++)pos.push([R*Math.cos(2*Math.PI*i/n-Math.PI/2),R*Math.sin(2*Math.PI*i/n-Math.PI/2)]);
+  let nn=0;pos.forEach((p,i)=>{const col=d.c[i]||'no';s+=core(cx+K(p[0]),cy+K(p[1]),K(ra),K(ri),col,d.ame,d.num&&col!=='vj'?++nn:0)});
+  return s+'</svg>'}
+function layers(c){
+  const d=c.dr,L=[];
+  if(d.gaine)L.push(['gaine',SH[d.gaine]||SH.gris,d.inner?'Gaine extérieure':'Gaine',(c.gext||c.gaine)+' : elle protège le câble des chocs, de l\'eau et des produits.']);
+  if(d.armure)L.push(['armure','var(--arm)','Armure','feuillards d\'acier enroulés : chocs, écrasement, rongeurs.']);
+  if(d.ecran)L.push(['ecran','var(--cu)','Écran','tresse de cuivre reliée à la masse : elle canalise les perturbations électromagnétiques.']);
+  if(d.inner)L.push(['inner','var(--inner)','Gaine intérieure','sépare les conducteurs '+(d.armure?'de l\'armure':d.ecran?'de l\'écran':'de la gaine')+'.']);
+  if(d.n>1)L.push(['bourrage','var(--bour)','Bourrage','remplit les vides entre les conducteurs et rend le câble rond.']);
+  else L.push(['','transparent','Pas de gaine','c\'est un fil : son isolant est sa seule protection.']);
+  const cols=d.n>1?' Couleurs : '+[...new Set(d.c)].map(x=>({vj:'vert-jaune',bl:'bleu',ma:'marron',no:d.num?'noir numéroté':'noir',gr:'gris',ro:'rouge'})[x]).join(', ')+'.':'';
+  L.push(['iso',COL[d.c[0]==='vj'&&d.c[1]?d.c[1]:d.c[0]],'Isolant',c.iso+' : il sépare électriquement chaque conducteur.'+cols]);
+  L.push(['ame',d.ame==='al'?'var(--alu)':'var(--cu)','Âme',c.ame+' : elle porte le courant.']);
+  return L.map(l=>'<li tabindex="0" data-hl="'+l[0]+'"><i style="background:'+l[1]+'"></i><span><b>'+l[2]+'</b> : '+esc(l[3])+'</span></li>').join('')}
+function hook(root){
+  const svg=root.querySelector('#xsvg');if(!svg)return;
+  const on=k=>{if(!k){off();return}svg.classList.add('focus');svg.querySelectorAll('g[data-l]').forEach(g=>g.classList.toggle('on',g.dataset.l===k))},off=()=>{svg.classList.remove('focus')};
+  root.querySelectorAll('[data-hl]').forEach(li=>{li.addEventListener('mouseenter',()=>on(li.dataset.hl));li.addEventListener('focus',()=>on(li.dataset.hl));li.addEventListener('mouseleave',off);li.addEventListener('blur',off)})}
+
+/* ---------- décodeur ---------- */
+const SEGC=['var(--ld)','var(--n)','var(--l1)','var(--warn)','var(--ok)','var(--fault)','#7a4fd6','var(--l3)'];
+function decode(raw){
+  let s=String(raw||'').toUpperCase().replace(/\s+/g,' ').trim(),comp=null,par=1,pe=false;
+  const out={segs:[],rows:[],sys:'',sum:[],ok:true,fil:false};
+  if(!s){out.ok=false;out.err='Tape une désignation, ou clique un exemple.';return out}
+  const pm=s.match(/\s(\d+)\s*[×X]\s*\((.+)\)\s*$/);if(pm){par=+pm[1];s=s.slice(0,pm.index)+' '+pm[2]}
+  const cm=s.match(/\s(\d+)\s*([GX×])\s*(\d+(?:[.,]\d+)?)\s*(?:MM2|MM²)?\s*(\+\s*PE)?$/);
+  if(cm){comp={n:+cm[1],g:cm[2]==='G',sep:cm[2],S:cm[3].replace('.',','),pe:!!cm[4]};s=s.slice(0,cm.index).trim()}
+  let i=0;const add=(t,txt,bad)=>{out.segs.push({t,c:bad?'var(--fault)':SEGC[i%SEGC.length]});out.rows.push({t,txt,bad,c:bad?'var(--fault)':SEGC[i%SEGC.length]});i++;if(bad)out.ok=false};
+  const sp=()=>out.segs.push({t:' ',sp:1});
+  let m;
+  if(/^CR1/.test(s)){add('CR1','catégorie française de résistance au feu : le câble continue d\'alimenter son circuit pendant l\'incendie');const r=s.replace(/^CR1[- ]?/,'');if(/^C1/.test(r)){add('C1','non propagateur de l\'incendie');s=r.replace(/^C1[- ]?/,'')}else s=r;out.sys='Câble résistant au feu';out.sum.push('résistant au feu (circuits de sécurité)');if(s)sp()}
+  if(!s){/* rien */}
+  else if((m=s.replace(/\s/g,'').match(/^U-?(250|500|1000)([A-Z0-9]+)$/))){
+    out.sys=out.sys||'Système français UTE (NF C 30-202)';
+    add('U','câble défini par une norme française (UTE)');add(m[1],'tension nominale '+U.tension[m[1]]);sp();out.sum.push('câble '+U.tension[m[1]]);
+    let r=m[2];
+    if(r[0]==='S'&&U.iso[r[1]]!==undefined&&r.length>2){add('S','âme souple');out.sum.push('âme souple');r=r.slice(1)}
+    if(r[0]==='A'){add('A','âme en aluminium (sans lettre : cuivre)');out.sum.push('âme aluminium');r=r.slice(1)}
+    if(U.iso[r[0]]){add(r[0],U.iso[r[0]]);out.sum.push(U.iso[r[0]]);r=r.slice(1)}else{add(r[0]||'?','isolant inconnu dans ce système',true);r=r.slice(1)}
+    const t=r.split('');
+    t.forEach((ch,j)=>{const prev=t[j-1],rest=t.slice(j+1);
+      if(U.autre[ch]){add(ch,U.autre[ch]);if(ch==='F')out.sum.push('armé');if(ch==='P')out.sum.push('gaine de plomb')}
+      else if(U.mat[ch]){let txt;if(prev==='1'||prev==='2')txt='matière de cette gaine : '+U.mat[ch];else if(rest.includes('F'))txt='gaine en '+U.mat[ch]+' sous l\'armure';else txt='gaine extérieure en '+U.mat[ch];add(ch,txt);if(!rest.length)out.sum.push('gaine '+U.mat[ch])}
+      else add(ch,'symbole inconnu dans ce système',true)});
+    if(!out.sum.some(x=>x.startsWith('âme')))out.sum.push('âme cuivre rigide');
+  }
+  else if((m=s.replace(/\s/g,'').match(/^(FR-?N|H|A|N)(01|03|05|07|1)([A-Z0-9]+?)(?:-([A-Z]{1,2}))?$/))){
+    const ser=m[1].startsWith('FR')?'FR-N':m[1];
+    out.sys=out.sys||(ser==='H'?'Système harmonisé européen (HD 361)':'Type national, codes du système harmonisé');
+    add(m[1].startsWith('FR')?'FR-N':m[1],H.serie[ser]);add(m[2],'tension nominale U0/U = '+H.tension[m[2]]);sp();
+    let mats=m[3];const tok=[];
+    if(ser!=='H'&&/\d/.test(mats.replace(/^(V2|V5|Z1|C4|H2)+/,'')) && /^X\d/.test(mats)){ /* FR-N1X1G1, FR-N1X6G3 */
+      add('X','isolant en polyéthylène réticulé, PR');add(mats.slice(1),'mélange de gaine sans halogène défini par la norme française du câble : lis la fiche du fabricant');
+      out.sum.push('câble '+H.tension[m[2]],'isolant PR','gaine sans halogène');mats='';
+    }
+    const TK=['V2','V5','Z1','C4','H2','V','R','B','S','N','Q','Z','G','E','X','J','T','H'];
+    while(mats.length){const k=TK.find(x=>mats.startsWith(x));if(!k){tok.push([mats[0],'?']);mats=mats.slice(1);continue}tok.push([k,H.cons[k]&&(k!=='H'||tok.length)?'c':'m']);mats=mats.slice(k.length)}
+    if(tok.length){
+      const mi=tok.map((x,j)=>x[1]==='m'?j:-1).filter(j=>j>=0),scr=tok.findIndex(x=>x[0]==='C4');
+      tok.forEach((x,j)=>{const k=x[0];
+        if(x[1]==='?'){add(k,'symbole inconnu',true);return}
+        if(x[1]==='c'){add(k,H.cons[k]);if(k==='C4')out.sum.push('blindé (écran)');return}
+        if(!H.mat[k]){add(k,'symbole inconnu à cette place',true);return}
+        if(j===mi[0]){add(k,'isolant : '+H.mat[k]);out.sum.push('isolant '+H.mat[k].split(' (')[0].split(' :')[0])}
+        else if(k==='J'||k==='T')add(k,'revêtement : '+H.mat[k]);
+        else if(j===mi[mi.length-1]){add(k,'gaine'+(scr>=0?' extérieure':'')+' : '+H.mat[k]);out.sum.push('gaine '+H.mat[k].split(' (')[0].split(' :')[0])}
+        else add(k,'gaine intérieure : '+H.mat[k])});
+      if(mi.length===1&&!tok.some(x=>x[0]==='J'||x[0]==='T')){out.fil=true;out.sum.unshift('fil (conducteur isolé, sans gaine) '+H.tension[m[2]])}
+      else out.sum.unshift('câble '+H.tension[m[2]]);
+    }
+    if(m[4]){out.segs.push({t:'-',sp:1});let a=m[4];if(a.length===2&&a[0]==='A'){add('A','âme en aluminium (sans lettre : cuivre)');out.sum.push('âme aluminium');a=a[1]}
+      if(H.ame[a]){add(a,H.ame[a]);out.sum.push(H.ame[a])}else add(a,'type d\'âme inconnu',true)}
+    else if(tok.length){add('–','il manque le tiret et la lettre de l\'âme (U, R, K, F, H)',true)}
+  }
+  else{out.ok=false;out.err='Je ne reconnais pas ce début de désignation. Une désignation harmonisée commence par H, A ou FR-N suivi de la tension (H07V-K) ; une désignation française par U-1000, U-500 ou U-250 (U-1000 R2V).';}
+  if(comp){sp();if(par>1){add(par+' ×','câbles identiques en parallèle par phase')}
+    add(comp.n+comp.sep+comp.S,comp.n+' conducteur'+(comp.n>1?'s':'')+' de '+comp.S+' mm²'+(comp.g?', dont un vert-jaune (protection)':comp.n>1?', sans vert-jaune':''));
+    if(comp.pe)add('+ PE','conducteur de protection séparé (vert-jaune)');
+    out.sum.push(comp.n+' × '+comp.S+' mm²'+(comp.g?' dont vert-jaune':''))}
+  return out}
+const norm=x=>String(x).toUpperCase().replace(/\s|-/g,'');
+function catOf(code){const t=norm(code);return CAT.filter(c=>c.ex&&t.startsWith(norm(c.d))).sort((a,b)=>b.d.length-a.d.length)[0]}
+
+/* ---------- projet de l'étude ---------- */
+let SNAP=null;
+const inFrame=(()=>{try{return window.parent!==window}catch(e){return true}})();
+window.addEventListener('message',e=>{const d=e.data;if(d&&typeof d==='object'&&d.snap){SNAP=d.snap;if(st.step==='lire'){const el=$('proj');if(el)el.innerHTML=projHtml()}}});
+function projHtml(){
+  if(!inFrame)return '<p class="note" style="margin:0">Ouvre l\'Atelier complet pour voir ici les câbles de ton étude.</p>';
+  if(!SNAP)return '<p class="note" style="margin:0">Recherche du projet de l\'onglet « Étude de projet »…</p>';
+  if(SNAP.empty||!SNAP.calc)return '<p class="note" style="margin:0">Pas encore de projet calculé : charge l\'exemple d\'usine dans « Étude de projet ».</p>';
+  let o=[];try{o=BT.projDeps(SNAP,{withTr:true})}catch(e){}
+  const rows=o.map(x=>{let cab='';try{cab=x.v==='tr'?(SNAP.calc.tr.link.cable||''):(SNAP.calc.deps[x.v].cable||'')}catch(e){}return cab?{lab:x.label,cab}:null}).filter(Boolean);
+  if(!rows.length)return '<p class="note" style="margin:0">Aucune liaison calculée dans ce projet.</p>';
+  return '<p style="margin:0 0 4px">Toutes les liaisons de <b>'+esc(SNAP.name||'ton projet')+'</b> sont calculées en <b>U-1000 R2V cuivre</b> sur chemin de câbles. Clique une liaison pour lire son câble.</p><div class="projlist">'+rows.map(r=>'<button data-code="'+esc('U-1000 R2V '+r.cab)+'"><b>U-1000 R2V '+esc(r.cab)+'</b><small>'+esc(r.lab)+'</small></button>').join('')+'</div>'}
+
+/* ---------- vues ---------- */
+function vFamilles(){
+  const f=FAM.find(x=>x[0]===st.fam)||FAM[1];let c=byId(st.cab);if(!c||c.fam!==f[0]){c=CAT.find(x=>x.fam===f[0]);st.cab=c.id}
+  return '<div class="main"><section class="sheet pad"><div class="seg" role="group" aria-label="Familles">'+FAM.map(x=>'<button data-fam="'+x[0]+'" aria-pressed="'+(x[0]===f[0])+'">'+x[1]+'</button>').join('')+'</div><p class="famdesc">'+esc(f[2])+'</p>'
+  +'<div class="chips" role="group" aria-label="Câbles de la famille">'+CAT.filter(x=>x.fam===f[0]).map(x=>'<button data-cab="'+x.id+'" aria-pressed="'+(x.id===c.id)+'">'+esc(x.d)+'</button>').join('')+'</div>'
+  +'<div class="xs">'+xsec(c)+'<ul class="layers">'+layers(c)+'</ul></div><p class="cap" style="padding:8px 0 0;border:0">Coupe schématique. Survole une couche pour la repérer. Les couleurs de gaine varient d\'un fabricant à l\'autre.</p></section>'
+  +'<section class="res"><div class="verdict info"><h2>'+esc(c.d)+'</h2><p><b>'+esc(c.titre)+'.</b> '+esc(c.resume)+'</p></div>'
+  +'<div class="box"><dl class="kv"><dt>Tension U0/U</dt><dd>'+esc(c.U)+'</dd><dt>Âme</dt><dd>'+esc(c.ame)+'</dd><dt>Isolant</dt><dd>'+esc(c.iso)+'</dd><dt>Gaine</dt><dd>'+esc(c.gaine)+'</dd></dl></div>'
+  +'<div class="box"><h3>Où le poser</h3><ul>'+c.ou.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>'
+  +'<div class="box av"><h3>À éviter</h3><ul>'+c.pas.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>'
+  +'<div class="box"><h3>Pour le calcul</h3><p style="margin:0">'+esc(c.calc)+'</p>'+(c.ex?'<button class="lnk" data-dec="'+esc(c.ex)+'">Lire « '+esc(c.ex)+' » →</button>':'')+'<button class="lnk" data-go="cables">Section des câbles →</button></div></section></div>'}
+function vLire(){
+  return '<div class="main"><section class="sheet pad"><label for="code" style="font-weight:600">Désignation à lire</label><div class="inrow"><input type="text" id="code" value="'+esc(st.code)+'" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="decsum"></div>'
+  +'<div class="chips" role="group" aria-label="Exemples">'+CAT.filter(c=>c.ex).map(c=>'<button data-code="'+esc(c.ex)+'">'+esc(c.ex)+'</button>').join('')+'</div><div id="dec"></div></section>'
+  +'<section class="res"><div id="decv"></div><div class="box"><h3>Deux systèmes de désignation</h3><p style="margin:0 0 6px"><b>Harmonisé européen</b> (commence par H, A ou FR-N) : tension codée sur deux chiffres, matières de l\'isolant puis de la gaine, un tiret, puis l\'âme. Il couvre les fils et câbles jusqu\'à 450/750 V : H07V-K, H07RN-F.</p><p style="margin:0"><b>Français UTE</b> (commence par U) : tension en clair, puis isolant, bourrage, gaine et armure : U-1000 R2V, U-1000 RVFV. Il couvre surtout les câbles 0,6/1 kV.</p></div>'
+  +'<div class="box"><h3>Les câbles de ton projet</h3><div id="proj">'+projHtml()+'</div></div></section></div>'
+  +'<details class="refs"><summary>Tous les codes du système harmonisé</summary>'+refH()+'</details><details class="refs"><summary>Tous les codes du système français</summary>'+refU()+'</details>'}
+function refT(h,rows){return '<div class="scroll"><table class="tbl dect"><thead><tr><th>'+h[0]+'</th><th style="text-align:left">'+h[1]+'</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('')+'</tbody></table></div>'}
+function refH(){return refT(['Série','Signification'],Object.entries(H.serie))+refT(['Tension','U0/U'],Object.entries(H.tension))+refT(['Matière','Isolant ou gaine (même code)'],Object.entries(H.mat))+refT(['Construction','Signification'],Object.entries(H.cons))+refT(['Âme (après le tiret)','Signification'],Object.entries(H.ame).concat([['A devant la lettre','âme en aluminium']]))+refT(['Composition','Signification'],[['3G2,5','3 conducteurs de 2,5 mm² dont un vert-jaune'],['4X120 ou 4×120','4 conducteurs de 120 mm² sans vert-jaune']])}
+function refU(){return refT(['Repère','Signification'],[['U','câble défini par une norme française']].concat(Object.entries(U.tension).map(x=>[x[0],'tension '+x[1]]),[['S','âme souple (sans lettre : rigide)'],['A','âme aluminium (sans lettre : cuivre)']],Object.entries(U.iso).map(x=>[x[0]+' (1re matière)',x[1]]),Object.entries(U.autre),Object.entries(U.mat).map(x=>[x[0]+' (gaine)',x[1]])))}
+function showDec(){
+  const r=decode(st.code),el=$('dec'),v=$('decv');if(!el)return;
+  if(r.err&&!r.rows.length){el.innerHTML='<p class="note">'+esc(r.err)+'</p>';v.innerHTML='<div class="verdict warn"><h2>À compléter</h2><p id="decsum">'+esc(r.err)+'</p></div>';return}
+  el.innerHTML='<div class="code" aria-hidden="true">'+r.segs.map(x=>x.sp?'<span class="sp">'+(x.t==='-'?'-':'&nbsp;')+'</span>':'<span style="--c:'+x.c+'">'+esc(x.t)+'</span>').join('')+'</div><div class="scroll"><table class="tbl dect"><tbody>'+r.rows.map(x=>'<tr'+(x.bad?' class="bad"':'')+'><td><i style="--c:'+x.c+'"></i>'+esc(x.t)+'</td><td>'+esc(x.txt)+'</td></tr>').join('')+'</tbody></table></div>';
+  const c=catOf(st.code);
+  v.innerHTML='<div class="verdict '+(r.ok?'info':'warn')+'"><h2>'+esc(r.sys||'Désignation')+'</h2><p id="decsum">'+(r.ok?esc(r.sum.join(' · ')).replace(/^./,x=>x.toUpperCase())+'.':'Une partie n\'est pas reconnue (en rouge).'+(r.err?' '+esc(r.err):''))+'</p>'+(c?'<button class="lnk" data-cab="'+c.id+'" data-fam="'+c.fam+'" data-step="familles">Fiche « '+esc(c.titre)+' » →</button>':'')+(r.fil?'<p style="margin-top:8px"><b>C\'est un fil :</b> pas de gaine, donc toujours sous conduit, goulotte ou dans une armoire.</p>':'')+'</div>'}
+function vCouleurs(){
+  const cls=[['m','Classe 1','massive','U','Fil ou câble rigide qu\'on ne déplace plus.'],['c','Classe 2','câblée','R','Rigide, mais les fortes sections se tirent et se cintrent.'],['s','Classe 5','souple','K, F','Armoires (K) et câbles souples (F).'],['x','Classe 6','extra-souple','H','Mouvements permanents, soudure.']];
+  let a='<svg class="fig2" viewBox="0 0 560 170" role="img" aria-label="Les quatre classes d\'âme">';
+  cls.forEach((q,j)=>{const cx=70+j*140,cy=62;a+='<circle cx="'+cx+'" cy="'+cy+'" r="48" fill="var(--l3)" stroke="var(--ink)" stroke-width="1"/>';
+    if(q[0]==='x'){a+='<circle cx="'+cx+'" cy="'+cy+'" r="34" fill="color-mix(in srgb,var(--cu) 55%,var(--sheet))"/>';for(let i=0;i<70;i++){const rr=31*Math.sqrt((i+.5)/70),t=i*2.39996;a+='<circle cx="'+(cx+rr*Math.cos(t)).toFixed(1)+'" cy="'+(cy+rr*Math.sin(t)).toFixed(1)+'" r="2.1" fill="var(--cu)"/>'}}
+    else a+=strands(cx,cy,34,q[0]);
+    a+='<text x="'+cx+'" y="132" text-anchor="middle" style="font-weight:700">'+q[1]+' · '+q[3]+'</text><text x="'+cx+'" y="152" text-anchor="middle" style="fill:var(--mute)">'+q[2]+'</text>'});
+  a+='</svg>';
+  const cab=(cx,cols,lab)=>{let s='<circle cx="'+cx+'" cy="70" r="56" fill="var(--sh-noir)"/><circle cx="'+cx+'" cy="70" r="46" fill="var(--bour)"/>';const n=cols.length,R=n===3?21:n===4?24:27,ri=n===5?15:17;
+    cols.forEach((c,i)=>{const t=2*Math.PI*i/n-Math.PI/2;s+=core(cx+R*Math.cos(t),70+R*Math.sin(t),ri*0.6,ri,c,'m')});return s+'<text x="'+cx+'" y="148" text-anchor="middle" style="font-weight:700">'+lab+'</text>'};
+  const b='<svg class="fig2" viewBox="0 0 560 160" role="img" aria-label="Couleurs des conducteurs des câbles 3G, 4G et 5G">'+cab(95,['vj','bl','ma'],'3G : monophasé + PE')+cab(280,['vj','ma','no','gr'],'4G : triphasé + PE')+cab(465,['vj','bl','ma','no','gr'],'5G : tri + N + PE')+'</svg>';
+  return '<div class="main"><section class="sheet pad"><h2>Les âmes (NF EN 60228)</h2>'+a+'<p class="note" style="margin:4px 0 16px">Plus l\'âme a de brins, plus elle est souple. La lettre après le tiret de la désignation harmonisée dit sa classe. K et F sont toutes deux de classe 5 : K pour les fils et câbles d\'installation fixe, F pour les câbles souples.</p><h2>Les couleurs (HD 308, NF C 15-100)</h2>'+b+'<p class="note" style="margin:4px 0 0">Dans un câble, le vert-jaune est toujours le conducteur de protection. Les phases sont marron, noir et gris ; le bleu est le neutre.</p></section>'
+  +'<section class="res"><div class="box"><h3>Dans l\'installation (NF C 15-100)</h3><ul class="sw"><li><i class="vj"></i><span><b>Vert-jaune</b> : conducteur de protection PE (ou PEN), et rien d\'autre.</span></li><li><i style="background:var(--n)"></i><span><b>Bleu clair</b> : neutre.</span></li><li><i style="background:var(--l1)"></i><span><b>Marron, noir, gris</b> : phases.</span></li></ul></div>'
+  +'<div class="box"><h3>Dans les machines (NF EN 60204-1)</h3><ul class="sw"><li><i style="background:var(--l2)"></i><span><b>Noir</b> : circuits de puissance, alternatif et continu.</span></li><li><i style="background:var(--fault)"></i><span><b>Rouge</b> : circuits de commande en alternatif.</span></li><li><i style="background:#1c3f8f"></i><span><b>Bleu</b> : circuits de commande en continu (24 V).</span></li><li><i style="background:#e07b1f"></i><span><b>Orange</b> : circuits qui restent sous tension quand le sectionneur général est ouvert (circuits d\'exception, verrouillages alimentés de l\'extérieur).</span></li><li><i class="vj"></i><span><b>Vert-jaune</b> : protection ; <b>bleu clair</b> : neutre.</span></li></ul><p class="note">Ce sont les couleurs recommandées par la norme ; un câble multiconducteur peut aussi être repéré par des numéros imprimés.</p></div>'
+  +'<div class="box"><h3>G ou X ?</h3><ul><li><b>3G2,5</b> : 3 conducteurs de 2,5 mm², dont un vert-jaune.</li><li><b>4X120</b> (ou 4×120) : 4 conducteurs de 120 mm², sans vert-jaune ; le PE suit à part (« + PE »).</li><li>Dans les fortes sections, les câbles se commandent souvent sans vert-jaune (4X…) : le PE, plus petit, suit en conducteur séparé.</li></ul></div></section></div>'}
+const OU=[['armoire','Dans une armoire ou un tableau'],['fixe','Installation fixe du bâtiment'],['terre','Enterré'],['mobile','Appareil mobile, rallonge, outillage'],['machine','Armoire ↔ machine : commande, capteurs'],['variateur','Moteur alimenté par variateur'],['secu','Circuit de sécurité incendie']];
+function reco(){
+  const R={cab:[],why:[],pose:[],pas:[]};const erp=st.bat==='erp';
+  switch(st.ou){
+  case 'armoire':R.cab=['h07vk','h05vk'];R.why.push('Puissance en fil souple H07V-K : il se range dans les goulottes et supporte les vibrations.','Commande et signalisation en H05V-K, plus fin (0,5 à 1 mm²).');R.pose.push('Goulottes de câblage de l\'armoire ; embouts sertis sur les âmes souples aux bornes à vis.','La section suit le calibre de la protection et l\'échauffement de l\'armoire (onglet Armoires).');R.pas.push('Fil rigide H07V-U sur une porte ou une partie mobile : il casse.');if(erp)R.why.push('Le câblage intérieur fait partie de l\'armoire (règles des ensembles, NF EN 61439) : ce sont les câbles de distribution du bâtiment que vise l\'arrêté ERP.');break;
+  case 'fixe':if(erp){R.cab=['cca','h07z1k'];R.why.push('ERP ou IGH, permis déposé depuis le 23 mai 2025 : câbles classés au moins Cca-s2,d2,a2. Câble sans halogène de type FR-N1X6G3 à la place du R2V, fils sans halogène classés Cca dans les conduits.')}
+    else{R.cab=['r2v','ar2v','h07vu'];R.why.push('U-1000 R2V cuivre : le câble standard, rigide, 0,6/1 kV, isolant PR 90 °C.','Pour les fortes sections, l\'AR2V (aluminium) est plus léger et moins cher.','Petits circuits terminaux sous conduit : fils H07V-U ou H07V-R.')}
+    R.pose.push('Chemin de câbles : pose E (multiconducteurs), F (monoconducteurs) ; fixé au mur : pose C ; sous conduit : pose B.','Isolant PR : colonne PR du tableau des courants admissibles ; fils PVC : colonne PVC.');R.pas.push('Des fils nus sur un chemin de câbles.');if(st.chocs)R.why.push('Chocs : armé (U-1000 RVFV) ou protégé (capot, conduit).');break;
+  case 'terre':R.cab=['rvfv','r2v'];R.why.push('U-1000 RVFV : son armure lui permet d\'être enterré directement, sans protection complémentaire.','U-1000 R2V : seulement dans un fourreau (TPC).');R.pose.push('Grillage avertisseur rouge au-dessus des câbles ; pas de raccord enterré.','Pose D : tableau des câbles enterrés de la NF C 15-100.');if(st.huile)R.why.push('Sol pollué par des hydrocarbures : câble sous gaine de plomb U-1000 RGPFV.');R.pas.push('Un R2V enterré sans fourreau ; un câble souple enterré.');break;
+  case 'mobile':if(st.ext||st.huile||st.chocs){R.cab=['h07rnf','h07bqf'];R.why.push('Extérieur, huiles ou chocs : H07RN-F, souple en caoutchouc et polychloroprène.','S\'il traîne et frotte au sol : H07BQ-F, gaine polyuréthane anti-abrasion.')}else{R.cab=['h05vvf','h07rnf'];R.why.push('Intérieur, usage léger : H05VV-F suffit.','Usage intensif ou atelier : H07RN-F.')}R.pose.push('Courant admissible : tableau du fabricant (âme 60 °C pour le H07RN-F).','Enrouleur : le dérouler en entier sous charge.');R.pas.push('Un câble rigide (R2V) ou des fils pour un appareil qu\'on déplace.');break;
+  case 'machine':R.cab=['h05vv5f','h05vvc4v5k'];R.why.push('Commande et capteurs tout-ou-rien : H05VV5-F, multiconducteur numéroté, gaine résistant aux huiles.','Signaux analogiques, codeurs, mesures : H05VVC4V5-K, blindé.');if(st.mvt)R.why.push('Mouvement continu (chaîne porte-câbles) : câble spécialement prévu pour, classe 6 en général ; voir le fabricant.');R.pose.push('Séparer les câbles de commande et de signaux des câbles de puissance.','Écran relié à la masse par presse-étoupe CEM.');R.pas.push('Des signaux analogiques dans le même câble que de la puissance.');break;
+  case 'variateur':R.cab=['vfd'];R.why.push('Le variateur découpe la tension à haute fréquence : un câble blindé à conducteurs symétriques canalise les perturbations.');R.pose.push('Écran raccordé sur 360° aux deux extrémités ; longueur maximale donnée par la notice du variateur.','Section comme un départ moteur (onglet Section des câbles).');R.pas.push('Un câble non blindé ou un écran raccordé par un fil (queue de cochon).');break;
+  case 'secu':R.cab=['cr1'];R.why.push('Le circuit doit fonctionner pendant l\'incendie : câble résistant au feu CR1-C1.');R.pose.push('Supports et fixations qui tiennent aussi longtemps que le câble.');R.pas.push('Confondre réaction au feu (Euroclasse, sans halogène) et résistance au feu (CR1).','Mettre du CR1 pour des blocs autonomes BAES : ils ont leur batterie.');break}
+  if(st.huile&&['fixe','armoire'].includes(st.ou))R.why.push('Huiles : vérifier la résistance aux huiles de la gaine ; sinon un câble à gaine polychloroprène (N) ou PVC « résistant aux huiles » (V5).');
+  if(st.ext&&['fixe','terre'].includes(st.ou)&&!erp)R.why.push('Extérieur : la gaine PVC noire du R2V résiste aux UV ; un fil, lui, reste sous conduit étanche.');
+  if(st.mvt&&!['mobile','machine','armoire'].includes(st.ou))R.pas.push('Une âme rigide sur une partie qui vibre : prévoir une boucle de câble souple à l\'arrivée sur le moteur.');
+  return R}
+function vChoisir(){
+  const R=reco();
+  const ctr=BT.seg('ou','Où va le câble ?',OU,st.ou)+BT.seg('bat','Bâtiment',[['ind','Usine, bureaux (hors ERP)'],['erp','ERP ou IGH, permis depuis le 23 mai 2025']],st.bat)+BT.seg('huile','Huiles, hydrocarbures',[[0,'Non'],[1,'Oui']],st.huile)+BT.seg('ext','Extérieur, eau, UV',[[0,'Non'],[1,'Oui']],st.ext)+BT.seg('chocs','Chocs, rongeurs',[[0,'Non'],[1,'Oui']],st.chocs)+BT.seg('mvt','Mouvements, vibrations',[[0,'Non'],[1,'Oui']],st.mvt);
+  const cabs=R.cab.map(byId);
+  return '<div class="main"><section class="sheet pad"><div class="ctrls" id="ctrls" style="grid-template-columns:minmax(0,1fr)">'+ctr+'</div></section>'
+  +'<section class="res"><div class="verdict"><h2>'+esc(cabs[0].d)+'</h2><p><b>'+esc(cabs[0].titre)+'.</b>'+(cabs.length>1?' Selon le cas : '+cabs.slice(1).map(c=>esc(c.d)+' ('+esc(c.titre.toLowerCase())+')').join(', ')+'.':'')+'</p><div class="chips" style="margin-bottom:0">'+cabs.map(c=>'<button data-cab="'+c.id+'" data-fam="'+c.fam+'" data-step="familles">Fiche '+esc(c.d)+' →</button>').join('')+'</div></div>'
+  +'<div class="box"><h3>Pourquoi</h3><ul>'+R.why.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>'
+  +'<div class="box"><h3>Pose et calcul</h3><ul>'+R.pose.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>'
+  +'<div class="box av"><h3>À éviter</h3><ul>'+R.pas.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div></section></div>'}
+function vFeu(){
+  const L=[['Aca',''],['B1ca',''],['B2ca','b'],['Cca','c'],['Dca',''],['Eca','e'],['Fca','']];
+  return '<div class="main"><section class="sheet pad"><h2>Réaction au feu : les Euroclasses</h2><p style="margin:0">Depuis le 1er juillet 2017, les câbles posés à demeure dans les bâtiments sont classés selon le règlement européen Produits de construction : de <b>Aca</b> (ne contribue pas au feu) à <b>Fca</b> (non classé).</p>'
+  +'<div class="ladder" role="img" aria-label="Euroclasses de Aca à Fca">'+L.map(x=>'<div'+(x[1]?' class="'+x[1]+'"':'')+'>'+x[0]+'</div>').join('')+'</div><div class="lad-ax"><span>contribue le moins au feu</span><span>le plus</span></div>'
+  +'<ul class="sw" style="margin-top:14px"><li><i style="background:color-mix(in srgb,var(--warn) 40%,var(--sheet))"></i><span><b>Eca</b> : les câbles courants (H07V-U, U-1000 R2V, H07RN-F, H05VV-F).</span></li><li><i style="background:color-mix(in srgb,var(--ok) 40%,var(--sheet))"></i><span><b>Cca-s2,d2,a2</b> au minimum : ERP et IGH dont le permis est déposé depuis le 23 mai 2025.</span></li><li><i style="background:color-mix(in srgb,var(--n) 35%,var(--sheet))"></i><span><b>B2ca</b> : ouvrages les plus exigeants, comme les tunnels et les gares souterraines.</span></li></ul>'
+  +'<h3 style="margin-top:18px">Les trois critères qui suivent la classe</h3><div class="scroll"><table class="tbl dect"><tbody><tr><td>s1 à s3</td><td>fumées : opacité et vitesse de dégagement (s1 : le moins)</td></tr><tr><td>d0 à d2</td><td>gouttelettes et particules enflammées (d0 : aucune)</td></tr><tr><td>a1 à a3</td><td>acidité des fumées, donc leur corrosivité (a1 : la plus faible)</td></tr></tbody></table></div><p class="note">Exemple : Cca-s2,d2,a2 = classe C, fumées, gouttelettes et acidité de niveau 2. Plus le chiffre est petit, meilleur est le câble.</p></section>'
+  +'<section class="res"><div class="verdict info"><h2>Réaction ou résistance ?</h2><p><b>Réaction au feu</b> (Euroclasse) : le câble alimente-t-il l\'incendie, ses fumées sont-elles opaques et acides ? <b>Résistance au feu</b> (CR1) : le circuit continue-t-il de fonctionner pendant l\'incendie ? Ce sont deux choix différents.</p></div>'
+  +'<div class="box"><h3>Dates à connaître</h3><ul class="tl"><li><b>Avant juillet 2017</b>Catégories françaises C2 (non propagateur de la flamme) et C1 (non propagateur de l\'incendie), NF C 32-070.</li><li><b>1er juillet 2017</b>Les Euroclasses remplacent C2 et C1 pour les câbles d\'installation fixe. La catégorie CR1 reste : la résistance au feu n\'est pas encore couverte par le règlement européen.</li><li><b>23 mai 2025</b>ERP et IGH : câbles au moins Cca-s2,d2,a2 pour les projets déposés à partir de cette date (arrêté du 17 mai 2024). Le U-1000 R2V courant n\'y suffit plus.</li></ul></div>'
+  +'<div class="box"><h3>Sans halogène : pourquoi ?</h3><p style="margin:0">Le PVC contient du chlore, un halogène. En brûlant, il dégage une fumée noire et opaque et un gaz acide qui attaque les voies respiratoires et corrode les équipements. Les isolants et gaines sans halogène (codes Z, Z1) limitent ces deux effets.</p></div>'
+  +'<div class="box"><h3>Et dans l\'usine ?</h3><p style="margin:0">Une usine est un lieu de travail, pas un ERP : le U-1000 R2V (Eca) y reste le câble courant, sauf exigence du cahier des charges. Les circuits de sécurité (désenfumage, alarme, éclairage de sécurité sur source centrale) demandent des câbles CR1-C1.</p><button class="lnk" data-go="securite">Éclairage de sécurité →</button></div></section></div>'}
+function vExos(){
+  const n=QUIZ.length,i=Math.min(Math.max(st.qi|0,0),n-1),Q=QUIZ[i],a=st.qa[i],done=a!=null,ok=done&&a===Q.a;
+  const score=st.qa.filter((x,j)=>x!=null&&x===QUIZ[j].a).length,answered=st.qa.filter(x=>x!=null).length;
+  return '<div class="main"><section class="sheet pad"><p class="qcount">Question '+(i+1)+' sur '+n+'</p><p class="qtxt">'+esc(Q.q)+'</p><div class="qopts" role="group" aria-label="Réponses">'+Q.o.map((t,j)=>'<button data-ans="'+j+'"'+(done?' disabled':'')+' class="'+(done&&j===Q.a?'ok':done&&j===a?'ko':'')+'">'+esc(t)+'</button>').join('')+'</div>'
+  +(done?'<div class="fb '+(ok?'ok':'ko')+'" role="status"><b>'+(ok?'Exact.':'Pas tout à fait.')+'</b><p>'+esc(Q.why)+'</p></div>':'<p class="note" style="margin:0">Choisis une réponse.</p>')
+  +'<div class="nextnav" style="margin-top:14px"><button data-q="'+(i-1)+'"'+(i===0?' disabled':'')+'>← Précédente</button>'+(i<n-1?'<button class="go" data-q="'+(i+1)+'">Question suivante →</button>':'<button class="go" data-q="reset">Recommencer</button>')+'</div></section>'
+  +'<section class="res"><div class="verdict '+(answered===n?(score>=8?'':'warn'):'info')+'"><h2>'+score+' / '+n+'</h2><p>'+(answered===n?(score>=8?'Tu sais reconnaître et choisir les câbles courants.':'Relis les fiches des questions en rouge, puis recommence.'):answered+' question'+(answered>1?'s':'')+' faite'+(answered>1?'s':'')+' sur '+n+'.')+'</p></div>'
+  +'<div class="box"><h3>Tes réponses</h3><div class="qdots">'+QUIZ.map((q,j)=>'<button data-q="'+j+'" class="'+(st.qa[j]==null?'':st.qa[j]===q.a?'ok':'ko')+(j===i?' cur':'')+'" aria-label="Question '+(j+1)+'">'+(j+1)+'</button>').join('')+'</div></div></section></div>'}
+
+const VIEWS={familles:vFamilles,lire:vLire,couleurs:vCouleurs,choisir:vChoisir,feu:vFeu,exos:vExos};
+function steps(){$('steps').innerHTML=STEPS.map((x,j)=>'<button data-step="'+x[0]+'" aria-pressed="'+(x[0]===st.step)+'"><b>'+(j+1)+'</b>'+x[1]+'</button>').join('')}
+function render(){if(!VIEWS[st.step])st.step='familles';steps();const v=$('view');v.innerHTML=VIEWS[st.step]();
+  if(st.step==='familles')hook(v);
+  if(st.step==='lire'){showDec();const inp=$('code');inp.addEventListener('input',()=>{st.code=inp.value;save();showDec()})}
+  if(st.step==='choisir')BT.bind($('ctrls'),st,()=>{save();const y=scrollY;render();scrollTo(0,y)})}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-hl]');if(!t||t.closest('#nextnav'))return;
+  const d=t.dataset;
+  if(d.go){BT.go(d.go);return}
+  if(d.q!=null){if(d.q==='reset'){st.qa=[];st.qi=0}else st.qi=+d.q;save();render();return}
+  if(d.ans!=null){const i=st.qi|0;if(st.qa[i]==null){st.qa[i]=+d.ans;save();render()}return}
+  if(d.code){st.code=d.code;save();if(st.step!=='lire'){st.step='lire';render()}else{$('code').value=st.code;showDec()}$('code').focus({preventScroll:true});return}
+  if(d.dec){st.code=d.dec;st.step='lire';save();render();scrollTo({top:0,behavior:'smooth'});return}
+  let ch=false;
+  if(d.step&&t.closest('#steps,.res,.verdict')){st.step=d.step;ch=true}
+  if(d.fam&&(t.closest('.seg')||d.step)){st.fam=d.fam;ch=true}
+  if(d.cab){st.cab=d.cab;const c=byId(d.cab);if(c)st.fam=c.fam;ch=true}
+  if(ch){save();render();if(d.step&&!t.closest('#steps'))scrollTo({top:0,behavior:'smooth'})}
+});
+render();
+if(inFrame)try{window.parent.postMessage({needSnap:true},'*')}catch(e){}
+}
+</script>
+</body>
+</html>
